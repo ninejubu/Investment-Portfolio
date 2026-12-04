@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="referrer" content="no-referrer">
-    <title>Investment Portfolio Pro 2026</title>
+    <title>Investment Portfolio Pro 2027</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
@@ -1591,7 +1591,7 @@
             <div id="sidebar-header-row" class="flex items-start justify-between gap-3">
                 <div>
                     <h1 id="sidebar-brand" class="font-bold text-xl text-white tracking-tight">NINE's<span class="text-blue-500"> PORTFOLIO</span></h1>
-                    <p id="sidebar-edition" class="text-[10px] text-slate-500 mt-1 uppercase tracking-widest mb-4">FY 2026 Edition</p>
+                    <p id="sidebar-edition" class="text-[10px] text-slate-500 mt-1 uppercase tracking-widest mb-4">FY 2027 Edition</p>
                 </div>
                 <button id="sidebar-collapse-btn" class="sidebar-collapse-btn" onclick="toggleSidebar()" title="Collapse sidebar" aria-label="Collapse sidebar" aria-pressed="false">
                     <i id="sidebar-collapse-icon" class="fa-solid fa-angles-left text-[11px]"></i>
@@ -1688,6 +1688,15 @@
             <!-- ══════════ DASHBOARD TAB ══════════ -->
             <div id="tab-dashboard" class="tab-content active space-y-6">
                 <div id="core-dashboard-view" class="space-y-6">
+                <!-- Year-over-year view toggle (2027 live / 2026 frozen archive) -->
+                <div id="year-toggle-row" class="flex items-center gap-3 flex-wrap">
+                    <span class="text-[10px] uppercase tracking-widest text-slate-500 font-semibold">View year</span>
+                    <div class="bg-slate-800/80 p-0.5 rounded-lg flex space-x-0.5 border border-slate-700">
+                        <button id="year-btn-2027" onclick="applyYearView(2027)" class="px-3 py-1 text-[11px] font-bold rounded-md transition-all">2027</button>
+                        <button id="year-btn-2026" onclick="applyYearView(2026)" class="px-3 py-1 text-[11px] font-bold rounded-md transition-all">2026</button>
+                    </div>
+                    <span id="year-toggle-note" class="text-[10px] text-slate-500 hidden"></span>
+                </div>
                 <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
                     <div class="bg-card rounded-xl p-6 border border-slate-700 lg:col-span-2 flex flex-col justify-center">
                         <p class="text-slate-400 mb-1 font-medium flex items-center gap-2">Total Net Worth
@@ -2944,6 +2953,14 @@
             activeMonth: (() => { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}`; })()
         },
         computed: { stocks: {}, bonds: {}, crypto: {}, gold: {}, portfolio: {} },
+        // Year-over-year archive (2026) for the 2026/2027 toggle.
+        // archive2026.ds = frozen 2026 dataset {begBalances,endBalances,benchmarks,holdings,flows};
+        // archive2026.rates = 2026 FX rates; computedArchive = computed 2026 (for comparisons);
+        // _live2027 = saved live dataset so we can swap back after viewing 2026.
+        archive2026: { ds: null, rates: null, ready: false },
+        computedArchive: null,
+        _live2027: null,
+        activeYear: parseInt(localStorage.getItem('active_year') || '2027', 10),
         ui: { expandedQuarters: { q1: false, q2: false, q3: false, q4: false } }
     };
 
@@ -5802,44 +5819,146 @@
         updatePortfolioControls();
     }
 
-    function computeData() {
+    function computeDataFor(ds, rates, out) {
         const assets = ['stocks', 'bonds', 'crypto', 'gold']; const quarters = [1, 2, 3, 4];
-        state.computed.portfolio = { q1:{}, q2:{}, q3:{}, q4:{}, currentBal: 0, ytdProfit: 0, ytdGrowth: 0 };
+        out.portfolio = { q1:{}, q2:{}, q3:{}, q4:{}, currentBal: 0, ytdProfit: 0, ytdGrowth: 0 };
         assets.forEach(asset => {
-            state.computed[asset] = {}; let currentBal = pState().begBalances[asset]; let ytdProfit = 0; let totalNetFlow = 0;
+            out[asset] = {}; let currentBal = ds.begBalances[asset]; let ytdProfit = 0; let totalNetFlow = 0;
             quarters.forEach(q => {
                 let netFlow = 0;
-                pState().flows.filter(tx => tx.asset === asset && getQuarterByDate(tx.date) === q).forEach(tx => {
+                ds.flows.filter(tx => tx.asset === asset && getQuarterByDate(tx.date) === q).forEach(tx => {
                     let amt = tx.amount;
-                    if (tx.currency === 'USD') { const rate = parseFloat(state.rates['q' + q] || state.rates.beginning) || 0; amt = tx.amount * rate; }
+                    if (tx.currency === 'USD') { const rate = parseFloat(rates['q' + q] || rates.beginning) || 0; amt = tx.amount * rate; }
                     netFlow += (tx.type === 'deposit' ? amt : -amt);
                 });
                 totalNetFlow += netFlow;
-                const qStart = currentBal; let qEndInput = pState().endBalances[asset][`q${q}`]; let qEnd = null;
+                const qStart = currentBal; let qEndInput = ds.endBalances[asset][`q${q}`]; let qEnd = null;
                 if (asset === 'crypto') {
                     const hasData = qEndInput.thb !== null || qEndInput.usds !== null || qEndInput.usdo !== null;
-                    if (hasData) { const rate = parseFloat(state.rates[`q${q}`] || state.rates.beginning) || 0; qEnd = qEndInput.thb !== null ? qEndInput.thb : (((qEndInput.usds || 0) + (qEndInput.usdo || 0)) * rate); }
+                    if (hasData) { const rate = parseFloat(rates[`q${q}`] || rates.beginning) || 0; qEnd = qEndInput.thb !== null ? qEndInput.thb : (((qEndInput.usds || 0) + (qEndInput.usdo || 0)) * rate); }
                 } else if (qEndInput !== null && qEndInput !== '' && !isNaN(qEndInput)) { qEnd = parseFloat(qEndInput); }
                 let profit = null, growth = null;
                 if (qEnd !== null) { profit = qEnd - qStart - netFlow; growth = (qStart + netFlow) > 0 ? (profit / (qStart + netFlow)) * 100 : 0; currentBal = qEnd; ytdProfit += profit; } else { currentBal = qStart + netFlow; }
-                state.computed[asset][`q${q}`] = { start: qStart, flow: netFlow, end: qEnd, profit, growth, running: currentBal, hasFlow: netFlow !== 0, hasEnd: qEnd !== null };
+                out[asset][`q${q}`] = { start: qStart, flow: netFlow, end: qEnd, profit, growth, running: currentBal, hasFlow: netFlow !== 0, hasEnd: qEnd !== null };
             });
-            state.computed[asset].currentBal = currentBal; state.computed[asset].ytdProfit = ytdProfit; state.computed[asset].totalNetFlow = totalNetFlow;
-            state.computed[asset].ytdGrowth = (pState().begBalances[asset] + totalNetFlow) > 0 ? (ytdProfit / (pState().begBalances[asset] + totalNetFlow)) * 100 : 0;
+            out[asset].currentBal = currentBal; out[asset].ytdProfit = ytdProfit; out[asset].totalNetFlow = totalNetFlow;
+            out[asset].ytdGrowth = (ds.begBalances[asset] + totalNetFlow) > 0 ? (ytdProfit / (ds.begBalances[asset] + totalNetFlow)) * 100 : 0;
         });
         let totalCurrentBal = 0;
         quarters.forEach(q => {
             let pStart = 0, pFlow = 0, pRunning = 0, hasEnd = true, hasFlow = false;
-            assets.forEach(asset => { const c = state.computed[asset][`q${q}`]; pStart += c.start; pFlow += c.flow; pRunning += c.running; if (c.end === null) hasEnd = false; if (c.flow !== 0) hasFlow = true; });
-            state.computed.portfolio[`q${q}`] = { start: pStart, flow: pFlow, end: hasEnd ? pRunning : null, running: pRunning, profit: hasEnd ? pRunning - pStart - pFlow : null, growth: (hasEnd && pStart > 0) ? ((pRunning - pStart - pFlow) / pStart) * 100 : null, hasData: hasFlow || hasEnd, hasFlow, hasEnd };
+            assets.forEach(asset => { const c = out[asset][`q${q}`]; pStart += c.start; pFlow += c.flow; pRunning += c.running; if (c.end === null) hasEnd = false; if (c.flow !== 0) hasFlow = true; });
+            out.portfolio[`q${q}`] = { start: pStart, flow: pFlow, end: hasEnd ? pRunning : null, running: pRunning, profit: hasEnd ? pRunning - pStart - pFlow : null, growth: (hasEnd && pStart > 0) ? ((pRunning - pStart - pFlow) / pStart) * 100 : null, hasData: hasFlow || hasEnd, hasFlow, hasEnd };
         });
-        assets.forEach(a => { totalCurrentBal += state.computed[a].currentBal; });
-        const totalBeg = Object.values(pState().begBalances).reduce((a,b)=>a+b,0);
-        state.computed.portfolio.currentBal = totalCurrentBal;
-        const totalNetFlowAll = ['stocks','bonds','crypto','gold'].reduce((a,as)=>a+(state.computed[as].totalNetFlow||0),0);
-        const totalYtdProfit = ['stocks','bonds','crypto','gold'].reduce((a,as)=>a+(state.computed[as].ytdProfit||0),0);
+        assets.forEach(a => { totalCurrentBal += out[a].currentBal; });
+        const totalBeg = Object.values(ds.begBalances).reduce((a,b)=>a+b,0);
+        out.portfolio.currentBal = totalCurrentBal;
+        const totalNetFlowAll = ['stocks','bonds','crypto','gold'].reduce((a,as)=>a+(out[as].totalNetFlow||0),0);
+        const totalYtdProfit = ['stocks','bonds','crypto','gold'].reduce((a,as)=>a+(out[as].ytdProfit||0),0);
         const totalCapital = totalBeg + totalNetFlowAll;
-        state.computed.portfolio.ytdGrowth = totalCapital > 0 ? (totalYtdProfit / totalCapital) * 100 : 0;
+        out.portfolio.ytdGrowth = totalCapital > 0 ? (totalYtdProfit / totalCapital) * 100 : 0;
+    }
+    // Current-year computation (live dataset) into state.computed.
+    function computeData() { computeDataFor(pState(), state.rates, state.computed); }
+    // Frozen 2026 computation into state.computedArchive (for YoY comparisons).
+    function computeArchive() {
+        if (!state.archive2026.ready) return;
+        state.computedArchive = { stocks: {}, bonds: {}, crypto: {}, gold: {}, portfolio: {} };
+        computeDataFor(state.archive2026.ds, state.archive2026.rates, state.computedArchive);
+    }
+
+    // ── Year-over-year (2026/2027) toggle ─────────────────────────────
+    // Fetches the frozen 2026 dataset (Activity Log flows + Setting_data 2026)
+    // from the archive_read action. Degrades gracefully if the archive isn't
+    // available — the toggle simply won't offer 2026.
+    async function loadArchive2026() {
+        if (!getInvUrl()) return false;
+        try {
+            const data = await fetchGsAction('archive_read');
+            if (!data || data.error) return false;
+            const settings = data.settings || {};
+            const ds = {
+                begBalances: Object.assign(getEmptyBegBalances(), settings.begBalances || {}),
+                endBalances: Object.assign(getEmptyEndBalances(), settings.endBalances || {}),
+                benchmarks:  Object.assign(getEmptyBenchmarks(),  settings.benchmarks  || {}),
+                holdings:    Array.isArray(settings.holdings) ? settings.holdings.slice() : [],
+                flows:       Array.isArray(data.flows) ? data.flows.map(f => Object.assign({}, f, { date: toIsoDashboardDate(f.date) || f.date })) : []
+            };
+            state.archive2026.ds = ds;
+            state.archive2026.rates = Object.assign({ beginning: null, q1: null, q2: null, q3: null, q4: null }, settings.rates || {});
+            state.archive2026.ready = true;
+            computeArchive();
+            return true;
+        } catch (err) { console.warn('Archive 2026 sync failed:', err); return false; }
+    }
+
+    function setYearView(year) {
+        state.activeYear = year;
+        localStorage.setItem('active_year', String(year));
+        renderYearToggle();
+    }
+
+    // Swaps the core dashboard between the live 2027 dataset and the frozen
+    // 2026 dataset. The 2026 view is read-only (write handlers are guarded).
+    // The Financial Goal always stays on the current (2027) year.
+    function applyYearView(year) {
+        if (year === 2026) {
+            if (!state.archive2026.ready) { console.warn('2026 archive not available'); return; }
+            if (!state._live2027) {
+                state._live2027 = {
+                    ds:    JSON.parse(JSON.stringify(state.portfolios.port1)),
+                    rates: JSON.parse(JSON.stringify(state.rates))
+                };
+            }
+            const goal = state.portfolios.port1.goal;
+            state.portfolios.port1 = JSON.parse(JSON.stringify(state.archive2026.ds));
+            state.portfolios.port1.goal = goal;
+            state.rates = JSON.parse(JSON.stringify(state.archive2026.rates));
+            applySheetHoldings(state.portfolios.port1.holdings);
+        } else {
+            if (state._live2027) {
+                state.portfolios.port1 = state._live2027.ds;
+                state.rates = state._live2027.rates;
+                applySheetHoldings(state.portfolios.port1.holdings);
+            }
+        }
+        setYearView(year);
+        renderCoreDisplay();
+    }
+
+    // After a refresh re-pulls the live 2027 data (which overwrites the 2026
+    // swap), re-enter the 2026 view if that's what the user was looking at —
+    // refreshing the saved 2027 copy first so toggling back is current.
+    function reapplyYearViewAfterRefresh() {
+        if (state.activeYear !== 2026 || !state.archive2026.ready) return;
+        state._live2027 = {
+            ds:    JSON.parse(JSON.stringify(state.portfolios.port1)),
+            rates: JSON.parse(JSON.stringify(state.rates))
+        };
+        applyYearView(2026);
+    }
+
+    function renderYearToggle() {
+        const row = document.getElementById('year-toggle-row');
+        if (!row) return;
+        const ready = state.archive2026.ready;
+        const btn27 = document.getElementById('year-btn-2027');
+        const btn26 = document.getElementById('year-btn-2026');
+        const base = 'px-3 py-1 text-[11px] font-bold rounded-md transition-all';
+        const on  = base + ' bg-blue-600 text-white shadow';
+        const off = base + ' text-slate-400 hover:text-white hover:bg-slate-700/50';
+        if (btn27) { btn27.className = state.activeYear === 2027 ? on : off; btn27.disabled = false; }
+        if (btn26) {
+            btn26.className = (state.activeYear === 2026 && ready) ? on : off;
+            btn26.disabled = !ready;
+            btn26.title = ready ? 'View 2026 (read-only)' : '2026 archive unavailable — redeploy the Apps Script with archive_read';
+        }
+        const note = document.getElementById('year-toggle-note');
+        if (note) {
+            if (state.activeYear === 2026 && ready) { note.textContent = '2026 · read-only'; note.classList.remove('hidden'); }
+            else if (!ready) { note.textContent = '2026 unavailable'; note.classList.remove('hidden'); }
+            else { note.classList.add('hidden'); }
+        }
     }
 
     function renderPerformanceChart() {
@@ -5866,6 +5985,24 @@
                     if (qd.profit !== null) { totalProfit += qd.profit; hasClosedQuarter = true; }
                     totalDeposits += (qd.flow || 0);
                 }
+            }
+            const ytdDenom = begBal + totalDeposits;
+            return hasClosedQuarter && ytdDenom > 0 ? (totalProfit / ytdDenom) * 100 : null;
+        };
+        // 2026 portfolio growth (from the frozen archive) for YoY comparison.
+        const getArchivePortGrowth = (aKey, qNum, ytdFlag) => {
+            if (!state.computedArchive || !qNum) return null;
+            if (!ytdFlag) {
+                const qData = aKey === 'all' ? state.computedArchive.portfolio[`q${qNum}`] : state.computedArchive[aKey][`q${qNum}`];
+                return qData?.growth !== null && qData?.growth !== undefined ? qData.growth : null;
+            }
+            let begBal = 0, totalProfit = 0, totalDeposits = 0, hasClosedQuarter = false;
+            if (aKey === 'all') {
+                begBal = Object.values(state.archive2026.ds.begBalances).reduce((a,b)=>a+b,0);
+                for (let i = 1; i <= qNum; i++) { const qd = state.computedArchive.portfolio[`q${i}`]; if (qd.profit !== null) { totalProfit += qd.profit; hasClosedQuarter = true; } totalDeposits += (qd.flow || 0); }
+            } else {
+                begBal = state.archive2026.ds.begBalances[aKey];
+                for (let i = 1; i <= qNum; i++) { const qd = state.computedArchive[aKey][`q${i}`]; if (qd.profit !== null) { totalProfit += qd.profit; hasClosedQuarter = true; } totalDeposits += (qd.flow || 0); }
             }
             const ytdDenom = begBal + totalDeposits;
             return hasClosedQuarter && ytdDenom > 0 ? (totalProfit / ytdDenom) * 100 : null;
@@ -5906,6 +6043,14 @@
                 if (assetKey === 'all') datasets.push(worldDataset(worldName, quarters.map(q => getWorldGrowth(q, false))));
             }
         }
+        // YoY comparison: show the frozen 2026 portfolio alongside 2027 (2027 view only).
+        if (state.activeYear === 2027 && state.computedArchive && assetKey !== 'all-sep') {
+            const archiveColor = getThemeMode() === 'light' ? '#7C3AED' : '#8B5CF6';
+            const archiveData = isYTD
+                ? [getArchivePortGrowth(assetKey, qTarget, true)]
+                : (range === 'all' ? [1, 2, 3, 4] : [qTarget]).map(q => getArchivePortGrowth(assetKey, q, false));
+            datasets.push({ label: 'Portfolio 2026', data: archiveData, backgroundColor: archiveColor, borderColor: archiveColor, borderWidth: 1, borderRadius: 4, minBarLength: 5 });
+        }
         if(charts.perf) charts.perf.destroy();
         const theme = chartTheme();
         charts.perf = new Chart(ctx, { type: 'bar', data: { labels, datasets }, options: { responsive: true, maintainAspectRatio: false, layout: { padding: { top: 24 } }, scales: { y: { ticks: { color: theme.axis, callback: v => parseFloat(v.toFixed(2)) + '%' }, grid: { color: theme.grid } }, x: { ticks: { color: theme.axis }, grid: { display: false } } }, plugins: { legend: { position: 'bottom', labels: { color: theme.label, boxWidth: 10, font: { size: 9 }, padding: 12 } }, datalabels: { color: theme.dataLabel, anchor: 'end', align: (ctx) => ctx.dataset.data[ctx.dataIndex] >= 0 ? 'end' : 'start', offset: 4, formatter: (v) => (v !== null && v !== undefined && v !== 0) ? v.toFixed(1) + '%' : null, font: { size: assetKey === 'all-sep' ? 8 : 10 }, padding: 2, clip: false } } } });
@@ -5925,6 +6070,13 @@
         const begTotal = Object.values(pState().begBalances).reduce((a,b)=>a+b,0);
         tbody.innerHTML += `<tr class="border-b border-slate-800/50"><td class="text-left py-1.5 font-medium text-white">Beg</td><td>${getP(pState().begBalances.stocks, begTotal)}</td><td>${getP(pState().begBalances.bonds, begTotal)}</td><td>${getP(pState().begBalances.crypto, begTotal)}</td><td>${getP(pState().begBalances.gold, begTotal)}</td></tr>`;
         [1,2,3,4].forEach(q => { const d = state.computed.portfolio[`q${q}`]; if(d.hasData) { tbody.innerHTML += `<tr class="border-b border-slate-800/50"><td class="text-left py-1.5 font-medium text-white">Q${q}</td><td>${getP(state.computed.stocks[`q${q}`].running, d.running)}</td><td>${getP(state.computed.bonds[`q${q}`].running, d.running)}</td><td>${getP(state.computed.crypto[`q${q}`].running, d.running)}</td><td>${getP(state.computed.gold[`q${q}`].running, d.running)}</td></tr>`; } });
+        // YoY comparison: show the frozen 2026 year-end allocation (2027 view only).
+        if (state.activeYear === 2027 && state.computedArchive) {
+            const d = state.computedArchive.portfolio['q4'];
+            if (d && d.running > 0) {
+                tbody.innerHTML += `<tr class="border-t-2 border-slate-600/60"><td class="text-left py-1.5 font-medium text-violet-400">2026 Q4</td><td>${getP(state.computedArchive.stocks['q4'].running, d.running)}</td><td>${getP(state.computedArchive.bonds['q4'].running, d.running)}</td><td>${getP(state.computedArchive.crypto['q4'].running, d.running)}</td><td>${getP(state.computedArchive.gold['q4'].running, d.running)}</td></tr>`;
+            }
+        }
     }
 
     function toggleQuarter(q) { state.ui.expandedQuarters[q] = !state.ui.expandedQuarters[q]; renderQuarterlyTable(); }
@@ -6035,10 +6187,11 @@
     function removeMonthlyTier(btn) { const row = btn.closest('.goal-tier-row'); row.remove(); pState().goal.monthlyTiers = getGoalTiers(); updateDashboard(); }
     function updateGoal() { const tiers = getGoalTiers(); pState().goal = { amount: getRawValue(document.getElementById('goal-amt-input').value), year: parseInt(document.getElementById('goal-year-input').value), monthly: tiers[0]?.amount || 0, return: parseFloat(document.getElementById('goal-return-input')?.value || 0), monthlyTiers: tiers }; saveGoals(); renderMonthlyTiers(); updateDashboard(); }
 
-    function updateDashboard() {
-        document.getElementById('goal-amt-input').value = pState().goal.amount.toLocaleString();
-        document.getElementById('goal-year-input').value = pState().goal.year;
-        if(document.getElementById('goal-return-input')) document.getElementById('goal-return-input').value = pState().goal.return;
+    // Core-portfolio display (asset cards, net worth, allocation, performance,
+    // quarterly table, ledger, holdings). Reads the ACTIVE year's dataset via
+    // pState()/state.computed. Does NOT touch the Financial Goal, so the Goal
+    // always stays on the current year regardless of the 2026/2027 toggle.
+    function renderCoreDisplay() {
         computeData();
         const rate = getActiveRate();
         document.getElementById('header-rate2').innerText = rate > 0 ? rate.toFixed(2) : '—';
@@ -6046,7 +6199,6 @@
         const ytd = state.computed.portfolio.ytdGrowth; const badge = document.getElementById('total-return-badge');
         badge.innerText = (ytd >= 0 ? '+' : '') + ytd.toFixed(2) + '%';
         badge.className = `px-2 py-0.5 rounded text-xs font-bold ${ytd >= 0 ? 'bg-green-500/10 text-green-400' : 'bg-red-500/10 text-red-400'}`;
-        updateGoalCalculation();
         const updateAssetCard = (id, key) => {
             const c = state.computed[key];
             document.getElementById(`${id}-bal`).innerText = fmt(c.currentBal);
@@ -6086,8 +6238,17 @@
         if (typeof applyBalanceMask === 'function') applyBalanceMask();
         if (typeof renderHoldingsBreakdown === 'function') renderHoldingsBreakdown();
     }
+    function updateDashboard() {
+        document.getElementById('goal-amt-input').value = pState().goal.amount.toLocaleString();
+        document.getElementById('goal-year-input').value = pState().goal.year;
+        if(document.getElementById('goal-return-input')) document.getElementById('goal-return-input').value = pState().goal.return;
+        renderCoreDisplay();
+        // The Financial Goal always stays on the current year — skip it in the
+        // read-only 2026 view so it keeps showing the 2027 projection.
+        if (state.activeYear !== 2026) updateGoalCalculation();
+    }
 
-    function updateTx(id, field, value) { const tx = pState().flows.find(f => f.id === id); if (!tx) return; if (field === 'date') tx.date = value; else if (field === 'asset') tx.asset = value; else if (field === 'amount') { const raw = getRawValue(value); tx.amount = Math.abs(raw); tx.type = raw < 0 ? 'withdraw' : 'deposit'; } else if (field === 'type') tx.type = value; else if (field === 'currency') tx.currency = value; updateDashboard(); }
+    function updateTx(id, field, value) { if (state.activeYear === 2026) return; const tx = pState().flows.find(f => f.id === id); if (!tx) return; if (field === 'date') tx.date = value; else if (field === 'asset') tx.asset = value; else if (field === 'amount') { const raw = getRawValue(value); tx.amount = Math.abs(raw); tx.type = raw < 0 ? 'withdraw' : 'deposit'; } else if (field === 'type') tx.type = value; else if (field === 'currency') tx.currency = value; updateDashboard(); }
 
     function renderLedger() {
         const tbody = document.getElementById('tx-tbody'); const emptyState = document.getElementById('tx-empty-state'); const countLabel = document.getElementById('tx-count-label');
@@ -6105,10 +6266,11 @@
 
     function saveFlows() { localStorage.setItem('flows_port2', JSON.stringify(state.portfolios.port2.flows)); }
     function saveGoals() { localStorage.setItem('goal_port1', JSON.stringify(state.portfolios.port1.goal)); localStorage.setItem('goal_port2', JSON.stringify(state.portfolios.port2.goal)); }
-    function deleteTxById(id) { pState().flows = pState().flows.filter(f => f.id !== id); saveFlows(); updateDashboard(); }
-    function handleManualTx(e) { e.preventDefault(); const asset = document.getElementById('tx-asset').value; const currencyEl = document.querySelector('input[name="txCurrency"]:checked'); const currency = currencyEl ? currencyEl.value : 'THB'; pState().flows.push({ id: Date.now(), date: document.getElementById('tx-date').value, asset, type: document.querySelector('input[name="txType"]:checked').value, amount: getRawValue(document.getElementById('tx-amount').value), memo: document.getElementById('tx-memo').value, currency }); saveFlows(); updateDashboard(); pushFlowsToSheet(); e.target.reset(); document.getElementById('tx-date').valueAsDate = new Date(); document.querySelector('input[name="txCurrency"][value="THB"]').checked = true; }
+    function deleteTxById(id) { if (state.activeYear === 2026) return; pState().flows = pState().flows.filter(f => f.id !== id); saveFlows(); updateDashboard(); }
+    function handleManualTx(e) { if (state.activeYear === 2026) return; e.preventDefault(); const asset = document.getElementById('tx-asset').value; const currencyEl = document.querySelector('input[name="txCurrency"]:checked'); const currency = currencyEl ? currencyEl.value : 'THB'; pState().flows.push({ id: Date.now(), date: document.getElementById('tx-date').value, asset, type: document.querySelector('input[name="txType"]:checked').value, amount: getRawValue(document.getElementById('tx-amount').value), memo: document.getElementById('tx-memo').value, currency }); saveFlows(); updateDashboard(); pushFlowsToSheet(); e.target.reset(); document.getElementById('tx-date').valueAsDate = new Date(); document.querySelector('input[name="txCurrency"][value="THB"]').checked = true; }
 
     async function pushFlowsToSheet() {
+        if (state.activeYear === 2026) return;
         const url = getGsUrl(); if (!url) { console.log('pushFlowsToSheet: no GS URL'); return; }
         try {
             const flows = state.portfolios.port1.flows || [];
@@ -6679,7 +6841,7 @@
         try {
             if (page === 'core') {
                 ok = await loadFromGSheet();
-                if (ok) { updateDashboard(); renderMonthlyTiers(); }
+                if (ok) { updateDashboard(); renderMonthlyTiers(); reapplyYearViewAfterRefresh(); }
             } else if (page === 'wheel') {
                 ok = await wPullFromSheets(true);
                 if (ok) { wCalcAll(); }
@@ -6710,6 +6872,7 @@
         try { satelliteOk = await satPullFromSheets(true, { forcePrices: true }); } catch(e) {}
         try { cashflowOk = await cfPullFromSheets(true); } catch(e) {}
         try { updateDashboard(); renderMonthlyTiers(); wCalcAll(); } catch(e) { console.error('Render after sync failed:', e); }
+        reapplyYearViewAfterRefresh();
         setRefreshSpin(false);
         const now = new Date().toLocaleTimeString('th-TH', {hour:'2-digit', minute:'2-digit'});
         if (invOk && wheelOk && satelliteOk && cashflowOk) setSyncPill('ok', 'Synced ' + now);
@@ -6960,7 +7123,7 @@
     async function testInvConnection() {
         const msg = document.getElementById('gs-status-msg'); if(msg) { msg.classList.remove('hidden'); msg.textContent = 'Testing...'; msg.style.color = '#F59E0B'; }
         const ok = await loadFromGSheet();
-        if(ok) { updateDashboard(); renderMonthlyTiers(); if(msg) { msg.textContent = '✓ Investment sync OK'; msg.style.color = '#34D399'; } }
+        if(ok) { updateDashboard(); renderMonthlyTiers(); reapplyYearViewAfterRefresh(); if(msg) { msg.textContent = '✓ Investment sync OK'; msg.style.color = '#34D399'; } }
         else { if(msg) { msg.textContent = '✗ Failed — check URL or sheet permissions'; msg.style.color = '#FCA5A5'; } }
     }
 
@@ -8344,7 +8507,7 @@ onkeypress="if(event.key==='Enter'){this.blur()}" />`;
         saveGoals();
 
         satApplyWorkspace();
-        updateDashboard(); renderMonthlyTiers(); satRenderAll(); cfRenderAll();
+        updateDashboard(); renderMonthlyTiers(); satRenderAll(); cfRenderAll(); renderYearToggle();
         satWarmFxRates().catch(error => console.warn('Satellite FX warm-up failed:', error));
         setTimeout(satAutoRefreshBenchmarks, 2500);
         fetchFearGreedIndexes();
@@ -8368,6 +8531,11 @@ onkeypress="if(event.key==='Enter'){this.blur()}" />`;
             if (satelliteOk) satRefreshMarketPrices(false).catch(error => console.warn('Market price refresh failed:', error.message));
             // Always call updateDashboard after all pulls complete
             try { updateDashboard(); renderMonthlyTiers(); wCalcAll(); } catch(e) { console.error('Render after sync failed:', e); }
+            // Year-over-year archive: fetch the frozen 2026 dataset, then apply
+            // the active year view (re-enters 2026 if the user was viewing it).
+            try { await loadArchive2026(); } catch(e) {}
+            renderYearToggle();
+            if (state.activeYear === 2026 && state.archive2026.ready) applyYearView(2026);
             setRefreshSpin(false);
             const now = new Date().toLocaleTimeString('th-TH', {hour:'2-digit', minute:'2-digit'});
             if (invOk || wheelOk || satelliteOk || cashflowOk) setSyncPill('ok', 'Synced ' + now);

@@ -6,6 +6,7 @@
 //  GET  ?action=satellite_read  → satelliteRead
 //  GET  ?action=satellite_benchmark → satelliteBenchmark
 //  GET  ?action=cashflow_read   → cashflowRead
+//  GET  ?action=archive_read    → archiveRead  (prior-year flows + settings for the 2026/2027 toggle)
 //  POST action=wheel_write      → wheelWrite
 //  POST action=satellite_write  → satelliteWrite
 //  POST action=satellite_refresh_prices → satelliteRefreshPrices
@@ -32,6 +33,11 @@ var TAB_CF_EVENTS     = "Cashflow_events";
 // v2 (current Cashflow Planner): ONE tab, four side-by-side regions.
 // Row 1 = section titles, row 2 = column headers, row 3+ = data.
 var TAB_INV_DATA      = "Investment data";
+// Year-over-year archive (for the 2026/2027 dashboard toggle):
+// "Activity Log" accumulates all prior-year flows (same layout as "Activities");
+// "Setting_data 2026" is a frozen copy of the Setting_data tab as of end-2026.
+var TAB_ACTIVITY_LOG  = "Activity Log";
+var TAB_SETTING_2026  = "Setting_data 2026";
 var INV_COL = {
   // region name -> { first (1-based col), fields in order }
   monthly:   { first: 1,  fields: ['month', 'income', 'expense'] },       // A-C
@@ -51,6 +57,7 @@ function doGet(e) {
   if (p.action === 'satellite_refresh_prices')
     return jsonOut({ error: 'Price refresh requires POST authentication' });
   if (p.action === 'cashflow_read')      return cashflowRead();
+  if (p.action === 'archive_read')       return archiveRead();
   return investRead();
 }
 
@@ -168,65 +175,70 @@ function investRead() {
     var ss    = SpreadsheetApp.openById(SPREADSHEET_ID);
     var sheet = ss.getSheetByName(TAB_ACTIVITIES);
     if (!sheet) return jsonOut({ error: "Sheet '" + TAB_ACTIVITIES + "' not found" });
-
-    var data = sheet.getDataRange().getValues();
-    var COL  = { DATE:1, STOCKS:2, BONDS:3, CRYPTO:4, GOLD:5, CURRENCY:6, NOTE:7 };
-    var transactions = [];
-    // Use idCounter starting at 3000 to avoid collision with
-    // hardcoded wheel history IDs (2001-2099) in the dashboard
-    var idCounter = 3000;
-
-    for (var i = 0; i < data.length; i++) {
-      var row     = data[i];
-      var rawDate = row[COL.DATE];
-
-      // Skip empty or non-date cells (headers, blank rows)
-      if (!rawDate) continue;
-      var dateObj = rawDate instanceof Date ? rawDate : new Date(rawDate);
-      if (isNaN(dateObj.getTime())) continue;
-
-      // Format date using sheet timezone — keep original date, no clamping
-      var dateStr  = Utilities.formatDate(dateObj, 'Asia/Bangkok', 'yyyy-MM-dd');
-
-      var currency = String(row[COL.CURRENCY] || 'THB').trim().toUpperCase();
-      if (currency !== 'USD') currency = 'THB';
-      var note = row[COL.NOTE] ? String(row[COL.NOTE]).trim() : '';
-
-      [
-        { col: COL.STOCKS, asset: 'stocks' },
-        { col: COL.BONDS,  asset: 'bonds'  },
-        { col: COL.CRYPTO, asset: 'crypto' },
-        { col: COL.GOLD,   asset: 'gold'   }
-      ].forEach(function(m) {
-        var val = row[m.col];
-
-        // Skip truly empty cells
-        if (val === '' || val === null || val === undefined) return;
-
-        // Parse number — handle plain numbers, formatted strings,
-        // and parenthesis-style negatives e.g. (42,881.61)
-        var raw = String(val).trim();
-        var isNegative = (raw.charAt(0) === '-') || (raw.charAt(0) === '(' && raw.charAt(raw.length - 1) === ')');
-        var amount = parseFloat(raw.replace(/[^0-9.]/g, ''));
-        if (isNaN(amount) || amount === 0) return;
-        if (isNegative) amount = -amount;
-
-        var txCurrency = (m.asset === 'bonds' || m.asset === 'gold') ? 'THB' : currency;
-        transactions.push({
-          id:       idCounter++,
-          date:     dateStr,
-          asset:    m.asset,
-          type:     amount >= 0 ? 'deposit' : 'withdraw',
-          amount:   Math.abs(amount),
-          currency: txCurrency,
-          memo:     note
-        });
-      });
-    }
-    return jsonOut(transactions);
+    return jsonOut(readActivitiesFlows_(sheet.getDataRange().getValues()));
   } catch (err) {
     return jsonOut({ error: err.message });
   }
+}
+
+// Parses an activities-style tab (cols: Qtr, Date, Stocks, Bonds, Crypto,
+// Gold, Currency, Note) into a transaction array. Shared by investRead
+// (live "Activities" tab) and archiveRead ("Activity Log" archive tab).
+function readActivitiesFlows_(values) {
+  var COL  = { DATE:1, STOCKS:2, BONDS:3, CRYPTO:4, GOLD:5, CURRENCY:6, NOTE:7 };
+  var transactions = [];
+  // Use idCounter starting at 3000 to avoid collision with
+  // hardcoded wheel history IDs (2001-2099) in the dashboard
+  var idCounter = 3000;
+
+  for (var i = 0; i < values.length; i++) {
+    var row     = values[i];
+    var rawDate = row[COL.DATE];
+
+    // Skip empty or non-date cells (headers, blank rows)
+    if (!rawDate) continue;
+    var dateObj = rawDate instanceof Date ? rawDate : new Date(rawDate);
+    if (isNaN(dateObj.getTime())) continue;
+
+    // Format date using sheet timezone — keep original date, no clamping
+    var dateStr  = Utilities.formatDate(dateObj, 'Asia/Bangkok', 'yyyy-MM-dd');
+
+    var currency = String(row[COL.CURRENCY] || 'THB').trim().toUpperCase();
+    if (currency !== 'USD') currency = 'THB';
+    var note = row[COL.NOTE] ? String(row[COL.NOTE]).trim() : '';
+
+    [
+      { col: COL.STOCKS, asset: 'stocks' },
+      { col: COL.BONDS,  asset: 'bonds'  },
+      { col: COL.CRYPTO, asset: 'crypto' },
+      { col: COL.GOLD,   asset: 'gold'   }
+    ].forEach(function(m) {
+      var val = row[m.col];
+
+      // Skip truly empty cells
+      if (val === '' || val === null || val === undefined) return;
+
+      // Parse number — handle plain numbers, formatted strings,
+      // and parenthesis-style negatives e.g. (42,881.61)
+      var raw = String(val).trim();
+      var isNegative = (raw.charAt(0) === '-') || (raw.charAt(0) === '(' && raw.charAt(raw.length - 1) === ')');
+      var amount = parseFloat(raw.replace(/[^0-9.]/g, ''));
+      if (isNaN(amount) || amount === 0) return;
+      if (isNegative) amount = -amount;
+
+      var txCurrency = (m.asset === 'bonds' || m.asset === 'gold') ? 'THB' : currency;
+      transactions.push({
+        id:       idCounter++,
+        date:     dateStr,
+        asset:    m.asset,
+        type:     amount >= 0 ? 'deposit' : 'withdraw',
+        amount:   Math.abs(amount),
+        currency: txCurrency,
+        memo:     note
+      });
+    });
+  }
+  return transactions;
 }
 
 // ============================================================
@@ -237,15 +249,40 @@ function investRead() {
 // ============================================================
 function settingsRead() {
   try {
-    var ss    = SpreadsheetApp.openById(SPREADSHEET_ID);
-    var sheet = ss.getSheetByName(TAB_SETTING);
-    var out   = emptySettings();
-    if (!sheet) return jsonOut(out);
+    var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    return jsonOut(readSettingsFrom_(ss.getSheetByName(TAB_SETTING)));
+  } catch (err) {
+    return jsonOut({ error: err.message });
+  }
+}
 
-    var values = sheet.getDataRange().getValues();
-    readSettingBalances(values, out);
-    readSettingTypedRows(values, out);
-    return jsonOut(out);
+// Reads a Setting_data-style tab into a settings object. Shared by
+// settingsRead (live "Setting_data" tab) and archiveRead
+// ("Setting_data 2026" archive tab).
+function readSettingsFrom_(sheet) {
+  var out = emptySettings();
+  if (!sheet) return out;
+  var values = sheet.getDataRange().getValues();
+  readSettingBalances(values, out);
+  readSettingTypedRows(values, out);
+  return out;
+}
+
+// Year-over-year archive: prior-year flows ("Activity Log") + frozen
+// prior-year settings ("Setting_data 2026"). Powers the dashboard's
+// 2026/2027 toggle. Returns { flows, settings, hasLog, hasSettings }.
+function archiveRead() {
+  try {
+    var ss       = SpreadsheetApp.openById(SPREADSHEET_ID);
+    var logSheet = ss.getSheetByName(TAB_ACTIVITY_LOG);
+    var setSheet = ss.getSheetByName(TAB_SETTING_2026);
+    var flows    = logSheet ? readActivitiesFlows_(logSheet.getDataRange().getValues()) : [];
+    return jsonOut({
+      flows:       flows,
+      settings:    readSettingsFrom_(setSheet),
+      hasLog:      !!logSheet,
+      hasSettings: !!setSheet
+    });
   } catch (err) {
     return jsonOut({ error: err.message });
   }
