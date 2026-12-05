@@ -6070,13 +6070,6 @@
         const begTotal = Object.values(pState().begBalances).reduce((a,b)=>a+b,0);
         tbody.innerHTML += `<tr class="border-b border-slate-800/50"><td class="text-left py-1.5 font-medium text-white">Beg</td><td>${getP(pState().begBalances.stocks, begTotal)}</td><td>${getP(pState().begBalances.bonds, begTotal)}</td><td>${getP(pState().begBalances.crypto, begTotal)}</td><td>${getP(pState().begBalances.gold, begTotal)}</td></tr>`;
         [1,2,3,4].forEach(q => { const d = state.computed.portfolio[`q${q}`]; if(d.hasData) { tbody.innerHTML += `<tr class="border-b border-slate-800/50"><td class="text-left py-1.5 font-medium text-white">Q${q}</td><td>${getP(state.computed.stocks[`q${q}`].running, d.running)}</td><td>${getP(state.computed.bonds[`q${q}`].running, d.running)}</td><td>${getP(state.computed.crypto[`q${q}`].running, d.running)}</td><td>${getP(state.computed.gold[`q${q}`].running, d.running)}</td></tr>`; } });
-        // YoY comparison: show the frozen 2026 year-end allocation (2027 view only).
-        if (state.activeYear === 2027 && state.computedArchive) {
-            const d = state.computedArchive.portfolio['q4'];
-            if (d && d.running > 0) {
-                tbody.innerHTML += `<tr class="border-t-2 border-slate-600/60"><td class="text-left py-1.5 font-medium text-violet-400">2026 Q4</td><td>${getP(state.computedArchive.stocks['q4'].running, d.running)}</td><td>${getP(state.computedArchive.bonds['q4'].running, d.running)}</td><td>${getP(state.computedArchive.crypto['q4'].running, d.running)}</td><td>${getP(state.computedArchive.gold['q4'].running, d.running)}</td></tr>`;
-            }
-        }
     }
 
     function toggleQuarter(q) { state.ui.expandedQuarters[q] = !state.ui.expandedQuarters[q]; renderQuarterlyTable(); }
