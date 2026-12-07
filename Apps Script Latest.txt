@@ -289,26 +289,30 @@ function archiveRead() {
 }
 
 function emptySettings() {
+  // Quarterly (q1..q4) for the frozen archive tab, monthly (m1..m12) for the
+  // live Setting_data tab — both shapes included so either cadence round-trips.
+  var qKeys = ['q1', 'q2', 'q3', 'q4'];
+  var mKeys = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9', 'm10', 'm11', 'm12'];
+  var allKeys = qKeys.concat(mKeys);
+  var numMap = function() { var o = {}; allKeys.forEach(function(k) { o[k] = null; }); return o; };
+  var cryptoMap = function() { var o = {}; allKeys.forEach(function(k) { o[k] = { thb: null, usdo: null, usds: null }; }); return o; };
+  var benchMap = function() { var o = { name: '' }; allKeys.forEach(function(k) { o[k] = null; }); return o; };
+  var rateMap = function() { var o = { beginning: null }; allKeys.forEach(function(k) { o[k] = null; }); return o; };
   return {
     begBalances: { stocks: 0, bonds: 0, crypto: 0, gold: 0 },
     endBalances: {
-      stocks: { q1: null, q2: null, q3: null, q4: null },
-      bonds:  { q1: null, q2: null, q3: null, q4: null },
-      crypto: {
-        q1: { thb: null, usdo: null, usds: null },
-        q2: { thb: null, usdo: null, usds: null },
-        q3: { thb: null, usdo: null, usds: null },
-        q4: { thb: null, usdo: null, usds: null }
-      },
-      gold: { q1: null, q2: null, q3: null, q4: null }
+      stocks: numMap(),
+      bonds:  numMap(),
+      crypto: cryptoMap(),
+      gold:   numMap()
     },
-    rates: { beginning: null, q1: null, q2: null, q3: null, q4: null },
+    rates: rateMap(),
     benchmarks: {
-      stocks: { name: '', q1: null, q2: null, q3: null, q4: null },
-      bonds:  { name: '', q1: null, q2: null, q3: null, q4: null },
-      crypto: { name: '', q1: null, q2: null, q3: null, q4: null },
-      gold:   { name: '', q1: null, q2: null, q3: null, q4: null },
-      world:  { name: '', q1: null, q2: null, q3: null, q4: null }
+      stocks: benchMap(),
+      bonds:  benchMap(),
+      crypto: benchMap(),
+      gold:   benchMap(),
+      world:  benchMap()
     },
     holdings: []
   };
@@ -372,7 +376,19 @@ function readSettingTypedRows(values, out) {
     Q1:  findSettingCol(h, ['q1']),
     Q2:  findSettingCol(h, ['q2']),
     Q3:  findSettingCol(h, ['q3']),
-    Q4:  findSettingCol(h, ['q4'])
+    Q4:  findSettingCol(h, ['q4']),
+    M1:  findSettingCol(h, ['jan', 'm1']),
+    M2:  findSettingCol(h, ['feb', 'm2']),
+    M3:  findSettingCol(h, ['mar', 'm3']),
+    M4:  findSettingCol(h, ['apr', 'm4']),
+    M5:  findSettingCol(h, ['may', 'm5']),
+    M6:  findSettingCol(h, ['jun', 'm6']),
+    M7:  findSettingCol(h, ['jul', 'm7']),
+    M8:  findSettingCol(h, ['aug', 'm8']),
+    M9:  findSettingCol(h, ['sep', 'm9']),
+    M10: findSettingCol(h, ['oct', 'm10']),
+    M11: findSettingCol(h, ['nov', 'm11']),
+    M12: findSettingCol(h, ['dec', 'm12'])
   };
 
   for (var r = hRow + 1; r < values.length; r++) {
@@ -391,7 +407,7 @@ function readSettingTypedRows(values, out) {
     }
 
     if (type === 'holding') {
-      ['Beg', 'Q1', 'Q2', 'Q3', 'Q4'].forEach(function(period) {
+      ['Beg', 'Q1', 'Q2', 'Q3', 'Q4', 'M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9', 'M10', 'M11', 'M12'].forEach(function(period) {
         var amount = settingNumber(row[periodCols[period]]);
         if (amount === null) return;
         out.holdings.push({
@@ -420,6 +436,11 @@ function normSettingPeriod(v) {
   var s = normSettingText(v);
   if (s === 'beg' || s === 'beginning') return 'beg';
   if (/^q[1-4]$/.test(s)) return s.toUpperCase();
+  // Monthly cadence (live Setting_data tab): Jan..Dec → m1..m12
+  var months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+  var mi = months.indexOf(s);
+  if (mi >= 0) return 'm' + (mi + 1);
+  if (/^m([1-12])$/.test(s)) return s;
   return '';
 }
 

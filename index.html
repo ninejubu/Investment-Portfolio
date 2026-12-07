@@ -210,6 +210,10 @@
             font-size: 10px; margin-top: 8px; padding-top: 8px;
             border-top: 1px solid rgba(51, 65, 85, 0.5);
         }
+        .asset-stat-grid-monthly {
+            grid-template-columns: repeat(6, 1fr); gap: 2px 4px;
+            font-size: 9px;
+        }
         .pct-suffix { position: relative; display: inline-flex; align-items: center; }
         .pct-suffix::after { content: '%'; position: absolute; right: 8px; color: #64748b; font-size: 10px; pointer-events: none; }
         .pct-suffix input { padding-right: 20px; }
@@ -356,6 +360,9 @@
         }
         .hb-btn-grid-2x2 {
             grid-template-columns: repeat(2, 1fr);
+        }
+        .hb-btn-grid-4x3 {
+            grid-template-columns: repeat(4, 1fr);
         }
         .hb-btn {
             background: #0F172A;
@@ -1798,22 +1805,22 @@
                     <div class="bg-card rounded-xl p-5 border border-slate-700 border-t-4 border-t-stock">
                         <div class="flex justify-between items-center mb-3"><span class="text-slate-300 font-semibold">Stocks</span><span id="stock-ytd" class="text-xs text-stock font-bold">-</span></div>
                         <h4 class="text-xl font-bold text-white mb-4 cursor-pointer hover:text-stock transition-colors" id="stock-bal" onclick="openDrillDown('stocks')" title="Click for details">฿ 0.00</h4>
-                        <div class="asset-stat-grid text-center"><div><div class="text-slate-500">Q1</div><div id="s-q1" class="text-white">-</div></div><div><div class="text-slate-500">Q2</div><div id="s-q2" class="text-white">-</div></div><div><div class="text-slate-500">Q3</div><div id="s-q3" class="text-white">-</div></div><div><div class="text-slate-500">Q4</div><div id="s-q4" class="text-white">-</div></div></div>
+                        <div class="asset-stat-grid text-center" id="s-stats"></div>
                     </div>
                     <div class="bg-card rounded-xl p-5 border border-slate-700 border-t-4 border-t-bond">
                         <div class="flex justify-between items-center mb-3"><span class="text-slate-300 font-semibold">Bonds</span><span id="bond-ytd" class="text-xs text-bond font-bold">-</span></div>
                         <h4 class="text-xl font-bold text-white mb-4 cursor-pointer hover:text-bond transition-colors" id="bond-bal" onclick="openDrillDown('bonds')" title="Click for details">฿ 0.00</h4>
-                        <div class="asset-stat-grid text-center"><div><div class="text-slate-500">Q1</div><div id="b-q1" class="text-white">-</div></div><div><div class="text-slate-500">Q2</div><div id="b-q2" class="text-white">-</div></div><div><div class="text-slate-500">Q3</div><div id="b-q3" class="text-white">-</div></div><div><div class="text-slate-500">Q4</div><div id="b-q4" class="text-white">-</div></div></div>
+                        <div class="asset-stat-grid text-center" id="b-stats"></div>
                     </div>
                     <div class="bg-card rounded-xl p-5 border border-slate-700 border-t-4 border-t-crypto">
                         <div class="flex justify-between items-center mb-3"><span class="text-slate-300 font-semibold">Crypto</span><span id="crypto-ytd" class="text-xs text-crypto font-bold">-</span></div>
                         <h4 class="text-xl font-bold text-white mb-4 cursor-pointer hover:text-crypto transition-colors" id="crypto-bal" onclick="openDrillDown('crypto')" title="Click for details">฿ 0.00</h4>
-                        <div class="asset-stat-grid text-center"><div><div class="text-slate-500">Q1</div><div id="c-q1" class="text-white">-</div></div><div><div class="text-slate-500">Q2</div><div id="c-q2" class="text-white">-</div></div><div><div class="text-slate-500">Q3</div><div id="c-q3" class="text-white">-</div></div><div><div class="text-slate-500">Q4</div><div id="c-q4" class="text-white">-</div></div></div>
+                        <div class="asset-stat-grid text-center" id="c-stats"></div>
                     </div>
                     <div class="bg-card rounded-xl p-5 border border-slate-700 border-t-4 border-t-gold">
                         <div class="flex justify-between items-center mb-3"><span class="text-slate-300 font-semibold">Gold</span><span id="gold-ytd" class="text-xs text-gold font-bold">-</span></div>
                         <h4 class="text-xl font-bold text-white mb-4 cursor-pointer hover:text-gold transition-colors" id="gold-bal" onclick="openDrillDown('gold')" title="Click for details">฿ 0.00</h4>
-                        <div class="asset-stat-grid text-center"><div><div class="text-slate-500">Q1</div><div id="g-q1" class="text-white">-</div></div><div><div class="text-slate-500">Q2</div><div id="g-q2" class="text-white">-</div></div><div><div class="text-slate-500">Q3</div><div id="g-q3" class="text-white">-</div></div><div><div class="text-slate-500">Q4</div><div id="g-q4" class="text-white">-</div></div></div>
+                        <div class="asset-stat-grid text-center" id="g-stats"></div>
                     </div>
                 </div>
 
@@ -1917,7 +1924,7 @@
                     </div>
 
                     <div class="bg-card rounded-xl p-6 border border-slate-700 quarterly-panel">
-                        <h4 class="text-white font-bold mb-4">Quarterly Performance</h4>
+                        <h4 id="quarterly-title" class="text-white font-bold mb-4">Quarterly Performance</h4>
                         <div class="overflow-x-auto">
                             <table class="w-full text-left quarterly-table">
                                 <thead class="text-[10px] uppercase text-slate-500 border-b border-slate-800"><tr><th class="pb-3 w-9"></th><th class="pb-3 w-36">Quarter / Category</th><th class="pb-3 w-32">Balance</th><th class="pb-3 w-32">Net Flow</th><th class="pb-3 w-32">EBalance</th><th class="pb-3 w-32">Profit/Loss</th><th class="pb-3 text-right w-24">Growth %</th></tr></thead>
@@ -2620,13 +2627,7 @@
                 </div>
                 <div class="bg-card p-6 rounded-xl border border-slate-700 border-l-4 border-l-amber-500">
                     <h4 class="text-white font-bold mb-4">Exchange Rates (USD/THB)</h4>
-                    <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
-                        <div class="bg-slate-800/40 p-3 rounded-lg border border-slate-700"><label class="text-[10px] text-slate-500 uppercase block mb-1">Beginning Rate</label><input type="text" id="rate-beginning" oninput="formatNumberInput(this)" class="w-full bg-transparent text-white font-bold border-none p-0 focus:outline-none" placeholder="0.00"></div>
-                        <div class="bg-slate-800/40 p-3 rounded-lg border border-slate-700"><label class="text-[10px] text-slate-500 uppercase block mb-1">Q1 Rate</label><input type="text" id="rate-q1" oninput="formatNumberInput(this)" class="w-full bg-transparent text-white font-bold border-none p-0 focus:outline-none" placeholder="0.00"></div>
-                        <div class="bg-slate-800/40 p-3 rounded-lg border border-slate-700"><label class="text-[10px] text-slate-500 uppercase block mb-1">Q2 Rate</label><input type="text" id="rate-q2" oninput="formatNumberInput(this)" class="w-full bg-transparent text-white font-bold border-none p-0 focus:outline-none" placeholder="0.00"></div>
-                        <div class="bg-slate-800/40 p-3 rounded-lg border border-slate-700"><label class="text-[10px] text-slate-500 uppercase block mb-1">Q3 Rate</label><input type="text" id="rate-q3" oninput="formatNumberInput(this)" class="w-full bg-transparent text-white font-bold border-none p-0 focus:outline-none" placeholder="0.00"></div>
-                        <div class="bg-slate-800/40 p-3 rounded-lg border border-slate-700"><label class="text-[10px] text-slate-500 uppercase block mb-1">Q4 Rate</label><input type="text" id="rate-q4" oninput="formatNumberInput(this)" class="w-full bg-transparent text-white font-bold border-none p-0 focus:outline-none" placeholder="0.00"></div>
-                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4" id="rate-inputs-container"></div>
                 </div>
                 <div class="bg-card p-6 rounded-xl border border-slate-700 border-l-4 border-l-purple-500">
                     <h4 class="text-white font-bold mb-2">Benchmarks (YTD %)</h4>
@@ -2892,10 +2893,31 @@
     //   INVESTMENT DASHBOARD — State & Logic
     // ════════════════════════════════════════════════════
 
-    const savedRates = { beginning: null, q1: null, q2: null, q3: null, q4: null };
-    const getEmptyEndBalances = () => ({ stocks: { q1:null, q2: null, q3: null, q4: null }, bonds: { q1: null, q2: null, q3: null, q4: null }, crypto: { q1: {thb: null, usds: null, usdo: null}, q2: {thb: null, usds: null, usdo: null}, q3: {thb: null, usds: null, usdo: null}, q4: {thb: null, usds: null, usdo: null} }, gold: { q1: null, q2: null, q3: null, q4: null } });
+    // ── Period model ────────────────────────────────────────────────
+    // Live 2027 dataset is MONTHLY (m1..m12); the frozen 2026 archive
+    // stays QUARTERLY (q1..q4). Every dataset carries its own `periods`
+    // array; all rendering/computation iterates it, so the same code
+    // serves both cadences.
+    const MONTHLY_PERIODS = ['m1','m2','m3','m4','m5','m6','m7','m8','m9','m10','m11','m12'];
+    const QUARTERLY_PERIODS = ['q1','q2','q3','q4'];
+    const PERIOD_LABELS = { m1:'Jan', m2:'Feb', m3:'Mar', m4:'Apr', m5:'May', m6:'Jun', m7:'Jul', m8:'Aug', m9:'Sep', m10:'Oct', m11:'Nov', m12:'Dec', q1:'Q1', q2:'Q2', q3:'Q3', q4:'Q4' };
+    const periodLabel = (p) => PERIOD_LABELS[p] || p;
+    const periodUpper = (p) => p.charAt(0).toUpperCase() + p.slice(1);
+    const emptyRates = (periods) => Object.assign({ beginning: null }, Object.fromEntries((periods || MONTHLY_PERIODS).map(p => [p, null])));
+    // 2027 month → closest 2026 (quarterly) period for YoY comparison:
+    // Jan/Feb → beg (no growth value → null), Mar–May → q1, Jun–Aug → q2, Sep–Nov → q3, Dec → q4.
+    const archivePeriodFor = (p) => {
+        if (!String(p).startsWith('m')) return p;
+        const m = Number(String(p).slice(1));
+        if (m <= 2) return null;
+        if (m === 12) return 'q4';
+        return 'q' + (Math.floor((m - 3) / 3) + 1);
+    };
+
+    const savedRates = emptyRates(MONTHLY_PERIODS);
+    const getEmptyEndBalances = () => ({ stocks: Object.fromEntries(MONTHLY_PERIODS.map(p => [p, null])), bonds: Object.fromEntries(MONTHLY_PERIODS.map(p => [p, null])), crypto: Object.fromEntries(MONTHLY_PERIODS.map(p => [p, { thb: null, usds: null, usdo: null }])), gold: Object.fromEntries(MONTHLY_PERIODS.map(p => [p, null])) });
     const getEmptyBegBalances = () => ({ stocks: 0, bonds: 0, crypto: 0, gold: 0 });
-    const getEmptyBenchmarks = () => ({ stocks: { name: '', q1: null, q2: null, q3: null, q4: null }, bonds: { name: '', q1: null, q2: null, q3: null, q4: null }, crypto: { name: '', q1: null, q2: null, q3: null, q4: null }, gold: { name: '', q1: null, q2: null, q3: null, q4: null }, world: { name: '', q1: null, q2: null, q3: null, q4: null } });
+    const getEmptyBenchmarks = () => ({ stocks: Object.assign({ name: '' }, emptyRates(MONTHLY_PERIODS)), bonds: Object.assign({ name: '' }, emptyRates(MONTHLY_PERIODS)), crypto: Object.assign({ name: '' }, emptyRates(MONTHLY_PERIODS)), gold: Object.assign({ name: '' }, emptyRates(MONTHLY_PERIODS)), world: Object.assign({ name: '' }, emptyRates(MONTHLY_PERIODS)) });
     const createDefaultGoal = () => ({ amount: 10000000, year: 2031, monthly: 20000, return: 12, monthlyTiers: [{year: 2026, amount: 20000}, {year: 2028, amount: 36000}] });
     const SAT_BENCHMARK_CACHE_KEY = 'satellite_benchmark_market_cache_v1';
     const SAT_BENCHMARK_REFRESH_KEY = 'satellite_benchmark_refresh_date_v1';
@@ -2911,8 +2933,8 @@
     const state = {
         currentPort: 'port1', rates: savedRates,
         portfolios: {
-            port1: { goal: createDefaultGoal(), begBalances: getEmptyBegBalances(), endBalances: getEmptyEndBalances(), benchmarks: getEmptyBenchmarks(), holdings: [], flows: [] },
-            port2: { goal: createDefaultGoal(), begBalances: getEmptyBegBalances(), endBalances: getEmptyEndBalances(), benchmarks: getEmptyBenchmarks(), flows: [] }
+            port1: { goal: createDefaultGoal(), periods: MONTHLY_PERIODS, begBalances: getEmptyBegBalances(), endBalances: getEmptyEndBalances(), benchmarks: getEmptyBenchmarks(), holdings: [], flows: [] },
+            port2: { goal: createDefaultGoal(), periods: MONTHLY_PERIODS, begBalances: getEmptyBegBalances(), endBalances: getEmptyEndBalances(), benchmarks: getEmptyBenchmarks(), holdings: [], flows: [] }
         },
         satellite: {
             positions: [],
@@ -2961,7 +2983,7 @@
         computedArchive: null,
         _live2027: null,
         activeYear: parseInt(localStorage.getItem('active_year') || '2027', 10),
-        ui: { expandedQuarters: { q1: false, q2: false, q3: false, q4: false } }
+        ui: { expandedPeriods: {} }
     };
 
     const pState = () => state.portfolios[state.currentPort] || state.portfolios.port1;
@@ -2993,7 +3015,7 @@
         if (abs >= 1000) return `${sign}฿${(abs / 1000).toFixed(abs >= 100000 ? 0 : 1)}K`;
         return `${sign}฿${abs.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
     }
-    const getActiveRate = () => { for (let q = 4; q >= 1; q--) { const r = parseFloat(state.rates[`q${q}`]); if (r && r > 0) return r; } return parseFloat(state.rates.beginning) || 0; };
+    const getActiveRate = () => { const periods = activePeriods(); for (let i = periods.length - 1; i >= 0; i--) { const r = parseFloat(state.rates[periods[i]]); if (r && r > 0) return r; } return parseFloat(state.rates.beginning) || 0; };
 
     // ════════════════════════════════════════════════════
     //   SATELLITE PORT — Trading Performance
@@ -5486,13 +5508,27 @@
         const d = parseDashboardDate(dateStr);
         return d ? Math.floor(d.getMonth() / 3) + 1 : 0;
     };
+    const getMonthByDate = (dateStr) => {
+        const d = parseDashboardDate(dateStr);
+        return d ? d.getMonth() + 1 : 0;
+    };
+    // Periods of the ACTIVE dataset (monthly for live 2027, quarterly for the 2026 archive view).
+    const activePeriods = () => {
+        const ps = pState() && Array.isArray(pState().periods) ? pState().periods : null;
+        return (ps && ps.length) ? ps : QUARTERLY_PERIODS;
+    };
     const getLatestClosedPeriod = () => {
+        const periods = activePeriods();
+        if (periods[0].startsWith('m')) {
+            const m = new Date().getMonth(); // 0-based; last fully closed month = previous month
+            return m >= 1 ? `M${m}` : 'Beg';
+        }
         const currentQuarter = Math.floor(new Date().getMonth() / 3) + 1;
         return currentQuarter > 1 ? `Q${currentQuarter - 1}` : 'Beg';
     };
-    const getLatestClosedQuarterNumber = () => {
+    const getLatestClosedPeriodNumber = () => {
         const period = getLatestClosedPeriod();
-        return period === 'Beg' ? 0 : Number(period[1]);
+        return period === 'Beg' ? 0 : Number(period.slice(1));
     };
 
     function getFearGreedTone(score) {
@@ -5820,35 +5856,39 @@
     }
 
     function computeDataFor(ds, rates, out) {
-        const assets = ['stocks', 'bonds', 'crypto', 'gold']; const quarters = [1, 2, 3, 4];
-        out.portfolio = { q1:{}, q2:{}, q3:{}, q4:{}, currentBal: 0, ytdProfit: 0, ytdGrowth: 0 };
+        const assets = ['stocks', 'bonds', 'crypto', 'gold'];
+        const periods = (Array.isArray(ds.periods) && ds.periods.length) ? ds.periods : QUARTERLY_PERIODS;
+        out.portfolio = { currentBal: 0, ytdProfit: 0, ytdGrowth: 0 };
+        periods.forEach(p => { out.portfolio[p] = {}; });
         assets.forEach(asset => {
             out[asset] = {}; let currentBal = ds.begBalances[asset]; let ytdProfit = 0; let totalNetFlow = 0;
-            quarters.forEach(q => {
+            periods.forEach(p => {
+                const pNum = Number(p.slice(1));
+                const inPeriod = p.startsWith('m') ? (tx) => getMonthByDate(tx.date) === pNum : (tx) => getQuarterByDate(tx.date) === pNum;
                 let netFlow = 0;
-                ds.flows.filter(tx => tx.asset === asset && getQuarterByDate(tx.date) === q).forEach(tx => {
+                ds.flows.filter(tx => tx.asset === asset && inPeriod(tx)).forEach(tx => {
                     let amt = tx.amount;
-                    if (tx.currency === 'USD') { const rate = parseFloat(rates['q' + q] || rates.beginning) || 0; amt = tx.amount * rate; }
+                    if (tx.currency === 'USD') { const rate = parseFloat(rates[p] || rates.beginning) || 0; amt = tx.amount * rate; }
                     netFlow += (tx.type === 'deposit' ? amt : -amt);
                 });
                 totalNetFlow += netFlow;
-                const qStart = currentBal; let qEndInput = ds.endBalances[asset][`q${q}`]; let qEnd = null;
+                const pStart = currentBal; const pEndInput = (ds.endBalances[asset] || {})[p]; let pEnd = null;
                 if (asset === 'crypto') {
-                    const hasData = qEndInput.thb !== null || qEndInput.usds !== null || qEndInput.usdo !== null;
-                    if (hasData) { const rate = parseFloat(rates[`q${q}`] || rates.beginning) || 0; qEnd = qEndInput.thb !== null ? qEndInput.thb : (((qEndInput.usds || 0) + (qEndInput.usdo || 0)) * rate); }
-                } else if (qEndInput !== null && qEndInput !== '' && !isNaN(qEndInput)) { qEnd = parseFloat(qEndInput); }
+                    const hasData = pEndInput && (pEndInput.thb !== null || pEndInput.usds !== null || pEndInput.usdo !== null);
+                    if (hasData) { const rate = parseFloat(rates[p] || rates.beginning) || 0; pEnd = pEndInput.thb !== null ? pEndInput.thb : (((pEndInput.usds || 0) + (pEndInput.usdo || 0)) * rate); }
+                } else if (pEndInput !== null && pEndInput !== '' && !isNaN(pEndInput)) { pEnd = parseFloat(pEndInput); }
                 let profit = null, growth = null;
-                if (qEnd !== null) { profit = qEnd - qStart - netFlow; growth = (qStart + netFlow) > 0 ? (profit / (qStart + netFlow)) * 100 : 0; currentBal = qEnd; ytdProfit += profit; } else { currentBal = qStart + netFlow; }
-                out[asset][`q${q}`] = { start: qStart, flow: netFlow, end: qEnd, profit, growth, running: currentBal, hasFlow: netFlow !== 0, hasEnd: qEnd !== null };
+                if (pEnd !== null) { profit = pEnd - pStart - netFlow; growth = (pStart + netFlow) > 0 ? (profit / (pStart + netFlow)) * 100 : 0; currentBal = pEnd; ytdProfit += profit; } else { currentBal = pStart + netFlow; }
+                out[asset][p] = { start: pStart, flow: netFlow, end: pEnd, profit, growth, running: currentBal, hasFlow: netFlow !== 0, hasEnd: pEnd !== null };
             });
             out[asset].currentBal = currentBal; out[asset].ytdProfit = ytdProfit; out[asset].totalNetFlow = totalNetFlow;
             out[asset].ytdGrowth = (ds.begBalances[asset] + totalNetFlow) > 0 ? (ytdProfit / (ds.begBalances[asset] + totalNetFlow)) * 100 : 0;
         });
         let totalCurrentBal = 0;
-        quarters.forEach(q => {
+        periods.forEach(p => {
             let pStart = 0, pFlow = 0, pRunning = 0, hasEnd = true, hasFlow = false;
-            assets.forEach(asset => { const c = out[asset][`q${q}`]; pStart += c.start; pFlow += c.flow; pRunning += c.running; if (c.end === null) hasEnd = false; if (c.flow !== 0) hasFlow = true; });
-            out.portfolio[`q${q}`] = { start: pStart, flow: pFlow, end: hasEnd ? pRunning : null, running: pRunning, profit: hasEnd ? pRunning - pStart - pFlow : null, growth: (hasEnd && pStart > 0) ? ((pRunning - pStart - pFlow) / pStart) * 100 : null, hasData: hasFlow || hasEnd, hasFlow, hasEnd };
+            assets.forEach(asset => { const c = out[asset][p]; pStart += c.start; pFlow += c.flow; pRunning += c.running; if (c.end === null) hasEnd = false; if (c.flow !== 0) hasFlow = true; });
+            out.portfolio[p] = { start: pStart, flow: pFlow, end: hasEnd ? pRunning : null, running: pRunning, profit: hasEnd ? pRunning - pStart - pFlow : null, growth: (hasEnd && pStart > 0) ? ((pRunning - pStart - pFlow) / pStart) * 100 : null, hasData: hasFlow || hasEnd, hasFlow, hasEnd };
         });
         assets.forEach(a => { totalCurrentBal += out[a].currentBal; });
         const totalBeg = Object.values(ds.begBalances).reduce((a,b)=>a+b,0);
@@ -5878,6 +5918,7 @@
             if (!data || data.error) return false;
             const settings = data.settings || {};
             const ds = {
+                periods:     QUARTERLY_PERIODS, // the 2026 archive tab is quarter-based
                 begBalances: Object.assign(getEmptyBegBalances(), settings.begBalances || {}),
                 endBalances: Object.assign(getEmptyEndBalances(), settings.endBalances || {}),
                 benchmarks:  Object.assign(getEmptyBenchmarks(),  settings.benchmarks  || {}),
@@ -5885,7 +5926,7 @@
                 flows:       Array.isArray(data.flows) ? data.flows.map(f => Object.assign({}, f, { date: toIsoDashboardDate(f.date) || f.date })) : []
             };
             state.archive2026.ds = ds;
-            state.archive2026.rates = Object.assign({ beginning: null, q1: null, q2: null, q3: null, q4: null }, settings.rates || {});
+            state.archive2026.rates = Object.assign(emptyRates(QUARTERLY_PERIODS), settings.rates || {});
             state.archive2026.ready = true;
             computeArchive();
             return true;
@@ -5923,6 +5964,8 @@
             }
         }
         setYearView(year);
+        rebuildPeriodControls();
+        if (document.getElementById('tab-settings')?.classList.contains('active')) initSettings();
         renderCoreDisplay();
     }
 
@@ -5936,6 +5979,35 @@
             rates: JSON.parse(JSON.stringify(state.rates))
         };
         applyYearView(2026);
+    }
+
+    // Rebuild the period-dependent controls (performance-chart range select,
+    // holdings-breakdown period select + buttons) for the ACTIVE dataset's
+    // cadence — 12 months for 2027, 4 quarters for the 2026 view.
+    function rebuildPeriodControls() {
+        const periods = activePeriods();
+        const isMonthly = periods[0].startsWith('m');
+        const rangeSel = document.getElementById('bench-range');
+        if (rangeSel) {
+            const prev = rangeSel.value;
+            rangeSel.innerHTML = '<option value="all" selected>Full Year</option>' + periods.map(p => `<option value="${p}">${periodLabel(p)}</option>`).join('');
+            if (periods.includes(prev)) rangeSel.value = prev;
+        }
+        const typeSel = document.getElementById('bench-type');
+        if (typeSel) {
+            const qoqOpt = [...typeSel.options].find(o => o.value === 'qoq');
+            if (qoqOpt) qoqOpt.textContent = isMonthly ? 'MoM' : 'QoQ';
+        }
+        const hbSel = document.getElementById('hb-quarter');
+        const hbBtns = document.getElementById('hb-quarter-buttons');
+        if (hbSel && hbBtns) {
+            const upperPeriods = periods.map(periodUpper);
+            const prev = hbSel.value;
+            hbSel.innerHTML = upperPeriods.map(p => `<option value="${p}">${p}</option>`).join('');
+            hbBtns.className = 'hb-btn-grid ' + (upperPeriods.length > 4 ? 'hb-btn-grid-4x3' : 'hb-btn-grid-2x2');
+            hbBtns.innerHTML = upperPeriods.map(p => `<button type="button" class="hb-btn hb-btn-period" data-value="${p}" onclick="hbSelectOption('hb-quarter','${p}',this,event)">${p}</button>`).join('');
+            if (upperPeriods.includes(prev)) hbSel.value = prev;
+        }
     }
 
     function renderYearToggle() {
@@ -5964,91 +6036,104 @@
     function renderPerformanceChart() {
         const type = document.getElementById('bench-type').value; const range = document.getElementById('bench-range').value; const assetKey = document.getElementById('bench-asset').value;
         const ctx = document.getElementById('perfChart').getContext('2d'); const isYTD = type === 'ytd';
-        const getPortGrowth = (aKey, qNum, ytdFlag) => {
-            if (!qNum) return null;
+        const periods = activePeriods();
+        const idxOf = (p) => periods.indexOf(p);
+        const getPortGrowth = (aKey, p, ytdFlag) => {
+            if (!p) return null;
             if (!ytdFlag) {
-                const qData = aKey === 'all' ? state.computed.portfolio[`q${qNum}`] : state.computed[aKey][`q${qNum}`];
+                const qData = aKey === 'all' ? state.computed.portfolio[p] : state.computed[aKey][p];
                 return qData?.growth !== null && qData?.growth !== undefined ? qData.growth : null;
             }
-            let begBal = 0, totalProfit = 0, totalDeposits = 0, hasClosedQuarter = false;
+            let begBal = 0, totalProfit = 0, totalDeposits = 0, hasClosedPeriod = false;
+            const upto = idxOf(p);
+            if (upto < 0) return null;
             if (aKey === 'all') {
                 begBal = Object.values(pState().begBalances).reduce((a,b)=>a+b,0);
-                for (let i = 1; i <= qNum; i++) {
-                    const qd = state.computed.portfolio[`q${i}`];
-                    if (qd.profit !== null) { totalProfit += qd.profit; hasClosedQuarter = true; }
+                for (let i = 0; i <= upto; i++) {
+                    const qd = state.computed.portfolio[periods[i]];
+                    if (qd.profit !== null) { totalProfit += qd.profit; hasClosedPeriod = true; }
                     totalDeposits += (qd.flow || 0);
                 }
             } else {
                 begBal = pState().begBalances[aKey];
-                for (let i = 1; i <= qNum; i++) {
-                    const qd = state.computed[aKey][`q${i}`];
-                    if (qd.profit !== null) { totalProfit += qd.profit; hasClosedQuarter = true; }
+                for (let i = 0; i <= upto; i++) {
+                    const qd = state.computed[aKey][periods[i]];
+                    if (qd.profit !== null) { totalProfit += qd.profit; hasClosedPeriod = true; }
                     totalDeposits += (qd.flow || 0);
                 }
             }
             const ytdDenom = begBal + totalDeposits;
-            return hasClosedQuarter && ytdDenom > 0 ? (totalProfit / ytdDenom) * 100 : null;
+            return hasClosedPeriod && ytdDenom > 0 ? (totalProfit / ytdDenom) * 100 : null;
         };
         // 2026 portfolio growth (from the frozen archive) for YoY comparison.
-        const getArchivePortGrowth = (aKey, qNum, ytdFlag) => {
-            if (!state.computedArchive || !qNum) return null;
+        const getArchivePortGrowth = (aKey, p, ytdFlag) => {
+            if (!state.computedArchive || !p) return null;
+            const aPeriods = (state.archive2026.ds && Array.isArray(state.archive2026.ds.periods)) ? state.archive2026.ds.periods : QUARTERLY_PERIODS;
             if (!ytdFlag) {
-                const qData = aKey === 'all' ? state.computedArchive.portfolio[`q${qNum}`] : state.computedArchive[aKey][`q${qNum}`];
+                const qData = aKey === 'all' ? state.computedArchive.portfolio[p] : state.computedArchive[aKey][p];
                 return qData?.growth !== null && qData?.growth !== undefined ? qData.growth : null;
             }
-            let begBal = 0, totalProfit = 0, totalDeposits = 0, hasClosedQuarter = false;
+            let begBal = 0, totalProfit = 0, totalDeposits = 0, hasClosedPeriod = false;
+            const upto = aPeriods.indexOf(p);
+            if (upto < 0) return null;
             if (aKey === 'all') {
                 begBal = Object.values(state.archive2026.ds.begBalances).reduce((a,b)=>a+b,0);
-                for (let i = 1; i <= qNum; i++) { const qd = state.computedArchive.portfolio[`q${i}`]; if (qd.profit !== null) { totalProfit += qd.profit; hasClosedQuarter = true; } totalDeposits += (qd.flow || 0); }
+                for (let i = 0; i <= upto; i++) { const qd = state.computedArchive.portfolio[aPeriods[i]]; if (qd.profit !== null) { totalProfit += qd.profit; hasClosedPeriod = true; } totalDeposits += (qd.flow || 0); }
             } else {
                 begBal = state.archive2026.ds.begBalances[aKey];
-                for (let i = 1; i <= qNum; i++) { const qd = state.computedArchive[aKey][`q${i}`]; if (qd.profit !== null) { totalProfit += qd.profit; hasClosedQuarter = true; } totalDeposits += (qd.flow || 0); }
+                for (let i = 0; i <= upto; i++) { const qd = state.computedArchive[aKey][aPeriods[i]]; if (qd.profit !== null) { totalProfit += qd.profit; hasClosedPeriod = true; } totalDeposits += (qd.flow || 0); }
             }
             const ytdDenom = begBal + totalDeposits;
-            return hasClosedQuarter && ytdDenom > 0 ? (totalProfit / ytdDenom) * 100 : null;
+            return hasClosedPeriod && ytdDenom > 0 ? (totalProfit / ytdDenom) * 100 : null;
         };
         const defaultBenchmarks = getEmptyBenchmarks();
-        const getSettingBM = (asset, q) => {
-            const key = `q${q}`;
-            const v = pState().benchmarks[asset][key];
+        const getSettingBM = (asset, p) => {
+            const v = pState().benchmarks[asset][p];
             const parsed = (v !== null && v !== undefined && v !== '') ? parseFloat(v) : NaN;
             if (Number.isFinite(parsed)) return parsed;
-            const fallback = defaultBenchmarks[asset]?.[key];
+            const fallback = defaultBenchmarks[asset]?.[p];
             const fallbackParsed = (fallback !== null && fallback !== undefined && fallback !== '') ? parseFloat(fallback) : NaN;
             return Number.isFinite(fallbackParsed) ? fallbackParsed : null;
         };
-        const calcQoQ_ = (asset, q) => { const currentYTD = getSettingBM(asset, q); if (currentYTD === null) return null; if (q === 1) return currentYTD; const prevYTD = getSettingBM(asset, q - 1); if (prevYTD === null) return null; return (((1 + currentYTD/100) / (1 + prevYTD/100)) - 1) * 100; };
-        const getCryptoBM = (q, ytd) => { const rate = parseFloat(state.rates[`q${q}`] || state.rates.beginning) || 0; let usds = 0, usdo = 0; for (let qi = q; qi >= 1; qi--) { const eb = pState().endBalances.crypto[`q${qi}`]; if (eb && (eb.usds !== null || eb.usdo !== null)) { usds = (eb.usds || 0) * rate; usdo = (eb.usdo || 0) * rate; break; } } const totalUSD = usds + usdo; const bmS = ytd ? getSettingBM('bonds', q) : calcQoQ_('bonds', q); const bmO = ytd ? getSettingBM('crypto', q) : calcQoQ_('crypto', q); if (totalUSD === 0) return bmO; const wS = usds / totalUSD; const wO = usdo / totalUSD; if (bmS === null && bmO === null) return null; return (wS * (bmS ?? 0)) + (wO * (bmO ?? 0)); };
-        const getBenchGrowth = (aKey, qNum, ytdFlag) => { if (!qNum) return null; const assets = ['stocks', 'bonds', 'crypto', 'gold']; if (ytdFlag) { if (aKey === 'crypto') return getCryptoBM(qNum, true); if (aKey === 'all' || aKey === 'all-sep') { let weightedSum = 0, totalWeight = 0, hasAny = false; assets.forEach(a => { const assetBal = state.computed[a][`q${qNum}`].start; const bmVal = a === 'crypto' ? getCryptoBM(qNum, true) : getSettingBM(a, qNum); if (bmVal !== null) { weightedSum += (bmVal * assetBal); totalWeight += assetBal; hasAny = true; } }); return (hasAny && totalWeight > 0) ? weightedSum / totalWeight : null; } return getSettingBM(aKey, qNum); } else { const calcQoQ = (asset, q) => { if (asset === 'crypto') return getCryptoBM(q, false); return calcQoQ_(asset, q); }; if (aKey === 'all' || aKey === 'all-sep') { let weightedSum = 0, totalWeight = 0, hasAny = false; assets.forEach(a => { const assetBal = state.computed[a][`q${qNum}`].start; const qoqVal = calcQoQ(a, qNum); if (qoqVal !== null) { weightedSum += (qoqVal * assetBal); totalWeight += assetBal; hasAny = true; } }); return (hasAny && totalWeight > 0) ? weightedSum / totalWeight : null; } return calcQoQ(aKey, qNum); } };
+        // Period-over-period benchmark growth (QoQ for quarterly data, MoM for monthly).
+        const calcPoP_ = (asset, p) => { const i = idxOf(p); if (i < 0) return null; const currentYTD = getSettingBM(asset, p); if (currentYTD === null) return null; if (i === 0) return currentYTD; const prevYTD = getSettingBM(asset, periods[i - 1]); if (prevYTD === null) return null; return (((1 + currentYTD/100) / (1 + prevYTD/100)) - 1) * 100; };
+        const getCryptoBM = (p, ytd) => { const i = idxOf(p); if (i < 0) return null; const rate = parseFloat(state.rates[p] || state.rates.beginning) || 0; let usds = 0, usdo = 0; for (let qi = i; qi >= 0; qi--) { const eb = pState().endBalances.crypto[periods[qi]]; if (eb && (eb.usds !== null || eb.usdo !== null)) { usds = (eb.usds || 0) * rate; usdo = (eb.usdo || 0) * rate; break; } } const totalUSD = usds + usdo; const bmS = ytd ? getSettingBM('bonds', p) : calcPoP_('bonds', p); const bmO = ytd ? getSettingBM('crypto', p) : calcPoP_('crypto', p); if (totalUSD === 0) return bmO; const wS = usds / totalUSD; const wO = usdo / totalUSD; if (bmS === null && bmO === null) return null; return (wS * (bmS ?? 0)) + (wO * (bmO ?? 0)); };
+        const getBenchGrowth = (aKey, p, ytdFlag) => { if (!p) return null; const assets = ['stocks', 'bonds', 'crypto', 'gold']; if (ytdFlag) { if (aKey === 'crypto') return getCryptoBM(p, true); if (aKey === 'all' || aKey === 'all-sep') { let weightedSum = 0, totalWeight = 0, hasAny = false; assets.forEach(a => { const assetBal = state.computed[a][p].start; const bmVal = a === 'crypto' ? getCryptoBM(p, true) : getSettingBM(a, p); if (bmVal !== null) { weightedSum += (bmVal * assetBal); totalWeight += assetBal; hasAny = true; } }); return (hasAny && totalWeight > 0) ? weightedSum / totalWeight : null; } return getSettingBM(aKey, p); } else { const calcPoP = (asset, p) => { if (asset === 'crypto') return getCryptoBM(p, false); return calcPoP_(asset, p); }; if (aKey === 'all' || aKey === 'all-sep') { let weightedSum = 0, totalWeight = 0, hasAny = false; assets.forEach(a => { const assetBal = state.computed[a][p].start; const popVal = calcPoP(a, p); if (popVal !== null) { weightedSum += (popVal * assetBal); totalWeight += assetBal; hasAny = true; } }); return (hasAny && totalWeight > 0) ? weightedSum / totalWeight : null; } return calcPoP(aKey, p); } };
         // World (ACWI) — a single flat benchmark for the whole portfolio, not weighted by asset class
-        const getWorldGrowth = (qNum, ytdFlag) => { if (!qNum) return null; return ytdFlag ? getSettingBM('world', qNum) : calcQoQ_('world', qNum); };
+        const getWorldGrowth = (p, ytdFlag) => { if (!p) return null; return ytdFlag ? getSettingBM('world', p) : calcPoP_('world', p); };
         const worldName = pState().benchmarks.world?.name || 'World';
-        let labels = []; let datasets = []; const qTarget = range === 'all' ? (isYTD ? getLatestClosedQuarterNumber() : 4) : parseInt(range.charAt(1));
+        let labels = []; let datasets = [];
+        const isAllRange = range === 'all';
+        const latestKey = (() => { const lp = getLatestClosedPeriod(); return lp === 'Beg' ? null : lp.toLowerCase(); })();
+        const pTarget = isAllRange ? (isYTD ? latestKey : null) : range;
+        const chartPeriods = (isAllRange && !isYTD) ? periods : [pTarget];
         const benchColor = getThemeMode() === 'light' ? '#64748B' : '#94A3B8';
         const benchDataset = (label, data) => ({ label, data, backgroundColor: benchColor, borderColor: benchColor, borderWidth: 1, borderRadius: 4, minBarLength: 5 });
         const worldColor = '#0047AB';
         const worldDataset = (label, data) => ({ label, data, backgroundColor: worldColor, borderColor: worldColor, borderWidth: 1, borderRadius: 4, minBarLength: 5 });
         if (isYTD) {
-            labels = [range === 'all' ? (qTarget ? `YTD (Up to Q${qTarget})` : 'YTD') : `YTD (Up to Q${qTarget})`];
-            if (assetKey === 'all-sep') { const assets = ['stocks', 'bonds', 'crypto', 'gold']; const colors = { stocks: '#10B981', bonds: '#F59E0B', crypto: '#3B82F6', gold: '#FACC15' }; assets.forEach(a => { datasets.push({ label: a.toUpperCase() + ' Port', data: [getPortGrowth(a, qTarget, true)], backgroundColor: colors[a], borderRadius: 4 }); datasets.push(benchDataset(a.toUpperCase() + ' Bench', [getBenchGrowth(a, qTarget, true)])); }); }
+            labels = [isAllRange ? (pTarget ? `YTD (Up to ${periodLabel(pTarget)})` : 'YTD') : `YTD (Up to ${periodLabel(pTarget)})`];
+            if (assetKey === 'all-sep') { const assets = ['stocks', 'bonds', 'crypto', 'gold']; const colors = { stocks: '#10B981', bonds: '#F59E0B', crypto: '#3B82F6', gold: '#FACC15' }; assets.forEach(a => { datasets.push({ label: a.toUpperCase() + ' Port', data: [getPortGrowth(a, pTarget, true)], backgroundColor: colors[a], borderRadius: 4 }); datasets.push(benchDataset(a.toUpperCase() + ' Bench', [getBenchGrowth(a, pTarget, true)])); }); }
             else {
-                datasets = [{ label: 'Portfolio', data: [getPortGrowth(assetKey, qTarget, true)], backgroundColor: '#3B82F6', borderRadius: 4 }, benchDataset('Benchmark', [getBenchGrowth(assetKey, qTarget, true)])];
-                if (assetKey === 'all') datasets.push(worldDataset(worldName, [getWorldGrowth(qTarget, true)]));
+                datasets = [{ label: 'Portfolio', data: [getPortGrowth(assetKey, pTarget, true)], backgroundColor: '#3B82F6', borderRadius: 4 }, benchDataset('Benchmark', [getBenchGrowth(assetKey, pTarget, true)])];
+                if (assetKey === 'all') datasets.push(worldDataset(worldName, [getWorldGrowth(pTarget, true)]));
             }
         } else {
-            const quarters = range === 'all' ? [1, 2, 3, 4] : [qTarget]; labels = range === 'all' ? ['Q1', 'Q2', 'Q3', 'Q4'] : [`Q${qTarget}`];
-            if (assetKey === 'all-sep') { const assets = ['stocks', 'bonds', 'crypto', 'gold']; const colors = { stocks: '#10B981', bonds: '#F59E0B', crypto: '#3B82F6', gold: '#FACC15' }; assets.forEach(a => { datasets.push({ label: a.toUpperCase() + ' Port', data: quarters.map(q => getPortGrowth(a, q, false)), backgroundColor: colors[a], borderRadius: 4 }); datasets.push(benchDataset(a.toUpperCase() + ' Bench', quarters.map(q => getBenchGrowth(a, q, false)))); }); }
+            labels = chartPeriods.map(p => periodLabel(p));
+            if (assetKey === 'all-sep') { const assets = ['stocks', 'bonds', 'crypto', 'gold']; const colors = { stocks: '#10B981', bonds: '#F59E0B', crypto: '#3B82F6', gold: '#FACC15' }; assets.forEach(a => { datasets.push({ label: a.toUpperCase() + ' Port', data: chartPeriods.map(p => getPortGrowth(a, p, false)), backgroundColor: colors[a], borderRadius: 4 }); datasets.push(benchDataset(a.toUpperCase() + ' Bench', chartPeriods.map(p => getBenchGrowth(a, p, false)))); }); }
             else {
-                datasets = [{ label: 'Portfolio', data: quarters.map(q => getPortGrowth(assetKey, q, false)), backgroundColor: '#3B82F6', borderRadius: 4 }, benchDataset('Benchmark', quarters.map(q => getBenchGrowth(assetKey, q, false)))];
-                if (assetKey === 'all') datasets.push(worldDataset(worldName, quarters.map(q => getWorldGrowth(q, false))));
+                datasets = [{ label: 'Portfolio', data: chartPeriods.map(p => getPortGrowth(assetKey, p, false)), backgroundColor: '#3B82F6', borderRadius: 4 }, benchDataset('Benchmark', chartPeriods.map(p => getBenchGrowth(assetKey, p, false)))];
+                if (assetKey === 'all') datasets.push(worldDataset(worldName, chartPeriods.map(p => getWorldGrowth(p, false))));
             }
         }
         // YoY comparison: show the frozen 2026 portfolio alongside 2027 (2027 view only).
+        // Each 2027 month maps to the closest 2026 period (Jan/Feb → Beg → no value,
+        // Mar–May → Q1, Jun–Aug → Q2, Sep–Nov → Q3, Dec → Q4).
         if (state.activeYear === 2027 && state.computedArchive && assetKey !== 'all-sep') {
             const archiveColor = getThemeMode() === 'light' ? '#7C3AED' : '#8B5CF6';
             const archiveData = isYTD
-                ? [getArchivePortGrowth(assetKey, qTarget, true)]
-                : (range === 'all' ? [1, 2, 3, 4] : [qTarget]).map(q => getArchivePortGrowth(assetKey, q, false));
+                ? [pTarget ? getArchivePortGrowth(assetKey, archivePeriodFor(pTarget), true) : null]
+                : chartPeriods.map(p => getArchivePortGrowth(assetKey, archivePeriodFor(p), false));
             datasets.push({ label: 'Portfolio 2026', data: archiveData, backgroundColor: archiveColor, borderColor: archiveColor, borderWidth: 1, borderRadius: 4, minBarLength: 5 });
         }
         if(charts.perf) charts.perf.destroy();
@@ -6069,17 +6154,19 @@
         const getP = (v, t) => t > 0 ? (v * 100 / t).toFixed(1) + '%' : '0%';
         const begTotal = Object.values(pState().begBalances).reduce((a,b)=>a+b,0);
         tbody.innerHTML += `<tr class="border-b border-slate-800/50"><td class="text-left py-1.5 font-medium text-white">Beg</td><td>${getP(pState().begBalances.stocks, begTotal)}</td><td>${getP(pState().begBalances.bonds, begTotal)}</td><td>${getP(pState().begBalances.crypto, begTotal)}</td><td>${getP(pState().begBalances.gold, begTotal)}</td></tr>`;
-        [1,2,3,4].forEach(q => { const d = state.computed.portfolio[`q${q}`]; if(d.hasData) { tbody.innerHTML += `<tr class="border-b border-slate-800/50"><td class="text-left py-1.5 font-medium text-white">Q${q}</td><td>${getP(state.computed.stocks[`q${q}`].running, d.running)}</td><td>${getP(state.computed.bonds[`q${q}`].running, d.running)}</td><td>${getP(state.computed.crypto[`q${q}`].running, d.running)}</td><td>${getP(state.computed.gold[`q${q}`].running, d.running)}</td></tr>`; } });
+        activePeriods().forEach(p => { const d = state.computed.portfolio[p]; if(d.hasData) { tbody.innerHTML += `<tr class="border-b border-slate-800/50"><td class="text-left py-1.5 font-medium text-white">${periodLabel(p)}</td><td>${getP(state.computed.stocks[p].running, d.running)}</td><td>${getP(state.computed.bonds[p].running, d.running)}</td><td>${getP(state.computed.crypto[p].running, d.running)}</td><td>${getP(state.computed.gold[p].running, d.running)}</td></tr>`; } });
     }
 
-    function toggleQuarter(q) { state.ui.expandedQuarters[q] = !state.ui.expandedQuarters[q]; renderQuarterlyTable(); }
+    function togglePeriod(p) { state.ui.expandedPeriods[p] = !state.ui.expandedPeriods[p]; renderQuarterlyTable(); }
     function renderQuarterlyTable() {
         const tbody = document.getElementById('quarterly-tbody'); tbody.innerHTML = '';
+        const titleEl = document.getElementById('quarterly-title');
+        if (titleEl) titleEl.textContent = activePeriods()[0].startsWith('m') ? 'Monthly Performance' : 'Quarterly Performance';
         const fmtQ = (v) => (typeof balancesHidden !== 'undefined' && balancesHidden) ? '\u0e3f \u2022\u2022\u2022\u2022\u2022\u2022' : fmt(v);
-        [1,2,3,4].forEach(q => {
-            const d = state.computed.portfolio[`q${q}`]; const isExpanded = state.ui.expandedQuarters[`q${q}`];
-            tbody.innerHTML += `<tr class="border-b border-slate-800 hover:bg-slate-800/40 transition-colors cursor-pointer" onclick="toggleQuarter('q${q}')"><td class="py-4 text-center"><i class="fa-solid ${isExpanded ? 'fa-chevron-down' : 'fa-chevron-right'} text-[10px] text-slate-500"></i></td><td class="py-4 font-bold text-slate-300">Total Q${q}</td><td class="py-4 font-medium text-slate-400">${fmtQ(d.start)}</td><td class="py-4 text-blue-400 font-medium">${d.flow >= 0 ? '+' : ''}${fmtQ(d.flow)}</td><td class="py-4 font-bold text-white">${d.end !== null ? fmtQ(d.end) : '-'}</td><td class="py-4 font-bold ${d.profit >= 0 ? 'text-green-400' : 'text-red-400'}">${d.profit !== null ? fmtQ(d.profit) : '-'}</td><td class="py-4 text-right font-bold ${d.growth >= 0 ? 'text-green-400' : 'text-red-400'}">${d.growth !== null ? d.growth.toFixed(2)+'%' : '-'}</td></tr>`;
-            if (isExpanded) { ['stocks', 'bonds', 'crypto', 'gold'].forEach(asset => { const ad = state.computed[asset][`q${q}`]; const assetColors = { stocks: 'text-stock', bonds: 'text-bond', crypto: 'text-crypto', gold: 'text-gold' }; tbody.innerHTML += `<tr class="asset-row border-b border-slate-800/30"><td></td><td class="py-2 pl-4 text-[10px] font-bold ${assetColors[asset]} uppercase">${asset}</td><td class="py-2 text-[10px] text-slate-500">${fmtQ(ad.start)}</td><td class="py-2 text-[10px] text-slate-400">${ad.flow >= 0 ? '+' : ''}${fmtQ(ad.flow)}</td><td class="py-2 text-[10px] text-slate-300 font-medium">${ad.end !== null ? fmtQ(ad.end) : '-'}</td><td class="py-2 text-[10px] ${ad.profit >= 0 ? 'text-green-600' : 'text-red-600'}">${ad.profit !== null ? fmtQ(ad.profit) : '-'}</td><td class="py-2 text-right text-[10px] ${ad.growth >= 0 ? 'text-green-600' : 'text-red-600'}">${ad.growth !== null ? ad.growth.toFixed(1)+'%' : '-'}</td></tr>`; }); }
+        activePeriods().forEach(p => {
+            const d = state.computed.portfolio[p]; const isExpanded = state.ui.expandedPeriods[p];
+            tbody.innerHTML += `<tr class="border-b border-slate-800 hover:bg-slate-800/40 transition-colors cursor-pointer" onclick="togglePeriod('${p}')"><td class="py-4 text-center"><i class="fa-solid ${isExpanded ? 'fa-chevron-down' : 'fa-chevron-right'} text-[10px] text-slate-500"></i></td><td class="py-4 font-bold text-slate-300">Total ${periodLabel(p)}</td><td class="py-4 font-medium text-slate-400">${fmtQ(d.start)}</td><td class="py-4 text-blue-400 font-medium">${d.flow >= 0 ? '+' : ''}${fmtQ(d.flow)}</td><td class="py-4 font-bold text-white">${d.end !== null ? fmtQ(d.end) : '-'}</td><td class="py-4 font-bold ${d.profit >= 0 ? 'text-green-400' : 'text-red-400'}">${d.profit !== null ? fmtQ(d.profit) : '-'}</td><td class="py-4 text-right font-bold ${d.growth >= 0 ? 'text-green-400' : 'text-red-400'}">${d.growth !== null ? d.growth.toFixed(2)+'%' : '-'}</td></tr>`;
+            if (isExpanded) { ['stocks', 'bonds', 'crypto', 'gold'].forEach(asset => { const ad = state.computed[asset][p]; const assetColors = { stocks: 'text-stock', bonds: 'text-bond', crypto: 'text-crypto', gold: 'text-gold' }; tbody.innerHTML += `<tr class="asset-row border-b border-slate-800/30"><td></td><td class="py-2 pl-4 text-[10px] font-bold ${assetColors[asset]} uppercase">${asset}</td><td class="py-2 text-[10px] text-slate-500">${fmtQ(ad.start)}</td><td class="py-2 text-[10px] text-slate-400">${ad.flow >= 0 ? '+' : ''}${fmtQ(ad.flow)}</td><td class="py-2 text-[10px] text-slate-300 font-medium">${ad.end !== null ? fmtQ(ad.end) : '-'}</td><td class="py-2 text-[10px] ${ad.profit >= 0 ? 'text-green-600' : 'text-red-600'}">${ad.profit !== null ? fmtQ(ad.profit) : '-'}</td><td class="py-2 text-right text-[10px] ${ad.growth >= 0 ? 'text-green-600' : 'text-red-600'}">${ad.growth !== null ? ad.growth.toFixed(1)+'%' : '-'}</td></tr>`; }); }
         });
     }
 
@@ -6102,9 +6189,10 @@
     // read from the same period each asset's current balance reflects (latest quarter with an ending balance).
     function getGoalSatelliteValue() {
         let sat = 0;
+        const periods = activePeriods();
         ['stocks','bonds','crypto','gold'].forEach(a => {
             let period = 'Beg';
-            for (let q = 4; q >= 1; q--) { if (state.computed[a]?.[`q${q}`]?.hasEnd) { period = `Q${q}`; break; } }
+            for (let i = periods.length - 1; i >= 0; i--) { if (state.computed[a]?.[periods[i]]?.hasEnd) { period = periodUpper(periods[i]); break; } }
             let rows = [];
             try { rows = JSON.parse(localStorage.getItem(`holdings_port1_${a}_${period}`)) || []; } catch (e) { rows = []; }
             rows.forEach(r => { if (hbIsSatellite(r)) sat += (r.amount || 0); });
@@ -6184,8 +6272,21 @@
     // quarterly table, ledger, holdings). Reads the ACTIVE year's dataset via
     // pState()/state.computed. Does NOT touch the Financial Goal, so the Goal
     // always stays on the current year regardless of the 2026/2027 toggle.
+    // Rebuild the per-period cells under each asset card (12 for monthly 2027, 4 for quarterly 2026).
+    function buildAssetStatCells() {
+        const periods = activePeriods();
+        const isMonthly = periods[0].startsWith('m');
+        ['s', 'b', 'c', 'g'].forEach(prefix => {
+            const el = document.getElementById(`${prefix}-stats`);
+            if (!el) return;
+            el.className = 'asset-stat-grid text-center' + (isMonthly ? ' asset-stat-grid-monthly' : '');
+            el.innerHTML = periods.map(p => `<div><div class="text-slate-500">${periodLabel(p)}</div><div id="${prefix}-${p}" class="text-white">-</div></div>`).join('');
+        });
+    }
+
     function renderCoreDisplay() {
         computeData();
+        buildAssetStatCells();
         const rate = getActiveRate();
         document.getElementById('header-rate2').innerText = rate > 0 ? rate.toFixed(2) : '—';
         document.getElementById('total-net-worth').innerText = fmt(state.computed.portfolio.currentBal);
@@ -6195,19 +6296,19 @@
         const updateAssetCard = (id, key) => {
             const c = state.computed[key];
             document.getElementById(`${id}-bal`).innerText = fmt(c.currentBal);
-            [1,2,3,4].forEach(q => {
-                const el = document.getElementById(`${id[0]}-q${q}`);
+            activePeriods().forEach(p => {
+                const el = document.getElementById(`${id[0]}-${p}`);
                 if (!el) return;
-                const qData = c[`q${q}`];
+                const qData = c[p];
                 const g = qData.growth;
                 if (g !== null) {
                     el.innerText = (g >= 0 ? '+' : '') + g.toFixed(1) + '%';
                     el.className = g >= 0 ? 'text-green-400' : 'text-red-400';
-                    el.title = `Q${q} return`;
+                    el.title = `${periodLabel(p)} return`;
                 } else if (qData.hasFlow) {
                     el.innerText = fmtCompactTHB(qData.flow);
                     el.className = qData.flow >= 0 ? 'text-blue-400' : 'text-red-400';
-                    el.title = `Q${q} movement; return pending until ending balance is set`;
+                    el.title = `${periodLabel(p)} movement; return pending until ending balance is set`;
                 } else {
                     el.innerText = '-';
                     el.className = 'text-slate-600';
@@ -6655,16 +6756,23 @@
         const endC = document.getElementById('end-balances-container'); endC.innerHTML = '';
         ['stocks', 'bonds', 'crypto', 'gold'].forEach(a => {
             let h = `<div class="${a==='crypto'?'md:col-span-4':'md:col-span-2'} bg-slate-800/40 p-3 rounded-lg border border-slate-700 h-full"><h5 class="text-xs font-bold text-white mb-3 uppercase">${a}</h5><div class="space-y-2">`;
-            [1,2,3,4].forEach(q => { const v = pState().endBalances[a][`q${q}`]; if (a === 'crypto') h += `<div class="flex items-center gap-2 pb-2 border-b border-slate-700/50"><span class="text-slate-400 text-[10px] font-bold w-4">Q${q}</span><div class="flex flex-1 gap-1"><input type="text" oninput="formatNumberInput(this)" value="${v.thb!==null?v.thb.toLocaleString():''}" id="input-eb-crypto-thb-q${q}" class="bg-slate-900 border border-slate-700 text-white rounded px-1 py-1 text-right w-full text-[10px]" placeholder="THB"><input type="text" oninput="formatNumberInput(this)" value="${v.usds!==null?v.usds.toLocaleString():''}" id="input-eb-crypto-usds-q${q}" class="bg-slate-900 border border-slate-700 text-white rounded px-1 py-1 text-right w-full text-[10px]" placeholder="USD-S"><input type="text" oninput="formatNumberInput(this)" value="${v.usdo!==null?v.usdo.toLocaleString():''}" id="input-eb-crypto-usdo-q${q}" class="bg-slate-900 border border-slate-700 text-white rounded px-1 py-1 text-right w-full text-[10px]" placeholder="USD-O"></div></div>`; else h += `<div class="flex items-center justify-between text-xs pb-2 border-b border-slate-700/50"><span class="text-slate-400 w-6">Q${q}</span><input type="text" oninput="formatNumberInput(this)" value="${v!==null?v.toLocaleString():''}" id="input-eb-${a}-q${q}" class="bg-slate-900 border border-slate-700 text-white rounded px-2 py-1 w-24 text-right text-[10px]"></div>`; });
+            activePeriods().forEach(p => { const v = pState().endBalances[a][p] !== undefined ? pState().endBalances[a][p] : (a === 'crypto' ? { thb: null, usds: null, usdo: null } : null); if (a === 'crypto') h += `<div class="flex items-center gap-2 pb-2 border-b border-slate-700/50"><span class="text-slate-400 text-[10px] font-bold w-4">${periodLabel(p)}</span><div class="flex flex-1 gap-1"><input type="text" oninput="formatNumberInput(this)" value="${v.thb!==null?v.thb.toLocaleString():''}" id="input-eb-crypto-thb-${p}" class="bg-slate-900 border border-slate-700 text-white rounded px-1 py-1 text-right w-full text-[10px]" placeholder="THB"><input type="text" oninput="formatNumberInput(this)" value="${v.usds!==null?v.usds.toLocaleString():''}" id="input-eb-crypto-usds-${p}" class="bg-slate-900 border border-slate-700 text-white rounded px-1 py-1 text-right w-full text-[10px]" placeholder="USD-S"><input type="text" oninput="formatNumberInput(this)" value="${v.usdo!==null?v.usdo.toLocaleString():''}" id="input-eb-crypto-usdo-${p}" class="bg-slate-900 border border-slate-700 text-white rounded px-1 py-1 text-right w-full text-[10px]" placeholder="USD-O"></div></div>`; else h += `<div class="flex items-center justify-between text-xs pb-2 border-b border-slate-700/50"><span class="text-slate-400 w-6">${periodLabel(p)}</span><input type="text" oninput="formatNumberInput(this)" value="${v!==null?v.toLocaleString():''}" id="input-eb-${a}-${p}" class="bg-slate-900 border border-slate-700 text-white rounded px-2 py-1 w-24 text-right text-[10px]"></div>`; });
             endC.innerHTML += h + `</div></div>`;
         });
-        ['beginning','q1','q2','q3','q4'].forEach(r => document.getElementById('rate-'+r).value = state.rates[r] ? state.rates[r].toLocaleString() : '');
+        const rateC = document.getElementById('rate-inputs-container');
+        if (rateC) {
+            const periods = activePeriods();
+            rateC.className = 'grid gap-4 ' + (periods.length > 4 ? 'grid-cols-2 md:grid-cols-4 lg:grid-cols-6' : 'grid-cols-1 md:grid-cols-3 lg:grid-cols-5');
+            const rateCell = (label, id) => `<div class="bg-slate-800/40 p-3 rounded-lg border border-slate-700"><label class="text-[10px] text-slate-500 uppercase block mb-1">${label}</label><input type="text" id="rate-${id}" oninput="formatNumberInput(this)" class="w-full bg-transparent text-white font-bold border-none p-0 focus:outline-none" placeholder="0.00"></div>`;
+            rateC.innerHTML = rateCell('Beginning Rate', 'beginning') + periods.map(p => rateCell(`${periodLabel(p)} Rate`, p)).join('');
+        }
+        ['beginning', ...activePeriods()].forEach(r => { const el = document.getElementById('rate-'+r); if (el) el.value = state.rates[r] ? state.rates[r].toLocaleString() : ''; });
         const bmC = document.getElementById('benchmarks-container'); bmC.innerHTML = '<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4" id="bm-grid"></div><div class="mt-4" id="bm-world-wrap"></div>';
         const bmG = document.getElementById('bm-grid');
-        ['stocks','bonds','crypto','gold'].forEach(a => { let h = `<div class="bg-slate-800/40 p-3 rounded-lg border border-slate-700"><h5 class="text-[10px] font-bold text-slate-400 mb-2 uppercase">${a}</h5><input type="text" id="input-bm-name-${a}" value="${pState().benchmarks[a].name||''}" class="w-full bg-slate-900 border border-slate-700 text-white rounded px-2 py-1 text-xs mb-3" placeholder="Name"><div class="grid grid-cols-2 gap-2 text-[10px]">`; [1,2,3,4].forEach(q => h += `<div class="flex items-center justify-between bg-slate-900 border border-slate-700 rounded px-2 py-1"><span class="text-slate-500">Q${q}</span><div class="pct-suffix"><input type="text" oninput="formatNumberInput(this)" id="input-bm-q${q}-${a}" value="${pState().benchmarks[a][`q${q}`]!==null?pState().benchmarks[a][`q${q}`]:''}" class="bg-transparent border-none text-white w-12 text-right focus:outline-none"></div></div>`); bmG.innerHTML += h + `</div></div>`; });
+        ['stocks','bonds','crypto','gold'].forEach(a => { let h = `<div class="bg-slate-800/40 p-3 rounded-lg border border-slate-700"><h5 class="text-[10px] font-bold text-slate-400 mb-2 uppercase">${a}</h5><input type="text" id="input-bm-name-${a}" value="${pState().benchmarks[a].name||''}" class="w-full bg-slate-900 border border-slate-700 text-white rounded px-2 py-1 text-xs mb-3" placeholder="Name"><div class="grid grid-cols-2 gap-2 text-[10px]">`; activePeriods().forEach(p => h += `<div class="flex items-center justify-between bg-slate-900 border border-slate-700 rounded px-2 py-1"><span class="text-slate-500">${periodLabel(p)}</span><div class="pct-suffix"><input type="text" oninput="formatNumberInput(this)" id="input-bm-${p}-${a}" value="${pState().benchmarks[a][p]!==null?pState().benchmarks[a][p]:''}" class="bg-transparent border-none text-white w-12 text-right focus:outline-none"></div></div>`); bmG.innerHTML += h + `</div></div>`; });
         // World (ACWI) — single blended benchmark for the whole portfolio, not tied to any asset class
         const bmWorldWrap = document.getElementById('bm-world-wrap');
-        bmWorldWrap.innerHTML = `<div class="bg-slate-800/40 p-3 rounded-lg border border-amber-500/40"><div class="flex items-center gap-2 mb-2"><h5 class="text-[10px] font-bold text-amber-400 uppercase">World / All (single portfolio benchmark)</h5></div><input type="text" id="input-bm-name-world" value="${pState().benchmarks.world.name||''}" class="w-full bg-slate-900 border border-slate-700 text-white rounded px-2 py-1 text-xs mb-3" placeholder="e.g. ACWI"><div class="grid grid-cols-2 md:grid-cols-4 gap-2 text-[10px]">${[1,2,3,4].map(q => `<div class="flex items-center justify-between bg-slate-900 border border-slate-700 rounded px-2 py-1"><span class="text-slate-500">Q${q}</span><div class="pct-suffix"><input type="text" oninput="formatNumberInput(this)" id="input-bm-q${q}-world" value="${pState().benchmarks.world[`q${q}`]!==null?pState().benchmarks.world[`q${q}`]:''}" class="bg-transparent border-none text-white w-12 text-right focus:outline-none"></div></div>`).join('')}</div></div>`;
+        bmWorldWrap.innerHTML = `<div class="bg-slate-800/40 p-3 rounded-lg border border-amber-500/40"><div class="flex items-center gap-2 mb-2"><h5 class="text-[10px] font-bold text-amber-400 uppercase">World / All (single portfolio benchmark)</h5></div><input type="text" id="input-bm-name-world" value="${pState().benchmarks.world.name||''}" class="w-full bg-slate-900 border border-slate-700 text-white rounded px-2 py-1 text-xs mb-3" placeholder="e.g. ACWI"><div class="grid grid-cols-2 md:grid-cols-4 gap-2 text-[10px]">${activePeriods().map(p => `<div class="flex items-center justify-between bg-slate-900 border border-slate-700 rounded px-2 py-1"><span class="text-slate-500">${periodLabel(p)}</span><div class="pct-suffix"><input type="text" oninput="formatNumberInput(this)" id="input-bm-${p}-world" value="${pState().benchmarks.world[p]!==null?pState().benchmarks.world[p]:''}" class="bg-transparent border-none text-white w-12 text-right focus:outline-none"></div></div>`).join('')}</div></div>`;
         // Pre-fill unified URL
         const savedUrl = getGsUrl();
         const ugsEl = document.getElementById('unified-gs-url');
@@ -6692,7 +6800,7 @@
             try {
                 const d = JSON.parse(raw);
                 if (d.endBalances && d.endBalances.crypto) {
-                    ['q2','q3','q4'].forEach(q => {
+                    activePeriods().slice(1).forEach(q => {
                         const v = d.endBalances.crypto[q];
                         if (v && v.thb === 0 && v.usds === 0 && v.usdo === 0) {
                             d.endBalances.crypto[q] = { thb: null, usds: null, usdo: null };
@@ -6707,14 +6815,16 @@
     }
 
     function saveSettings() {
-        ['stocks','bonds','crypto','gold'].forEach(a => { pState().begBalances[a] = getRawValue(document.getElementById(`input-beg-${a}`).value); [1,2,3,4].forEach(q => { if (a === 'crypto') { const thbVal = document.getElementById(`input-eb-crypto-thb-q${q}`).value; const usdsVal = document.getElementById(`input-eb-crypto-usds-q${q}`).value; const usdoVal = document.getElementById(`input-eb-crypto-usdo-q${q}`).value; pState().endBalances.crypto[`q${q}`] = { thb: thbVal !== '' ? getRawValue(thbVal) : null, usds: usdsVal !== '' ? getRawValue(usdsVal) : null, usdo: usdoVal !== '' ? getRawValue(usdoVal) : null }; } else pState().endBalances[a][`q${q}`] = document.getElementById(`input-eb-${a}-q${q}`).value !== '' ? getRawValue(document.getElementById(`input-eb-${a}-q${q}`).value) : null; pState().benchmarks[a][`q${q}`] = document.getElementById(`input-bm-q${q}-${a}`).value !== '' ? getRawValue(document.getElementById(`input-bm-q${q}-${a}`).value) : null; pState().benchmarks[a].name = document.getElementById(`input-bm-name-${a}`).value; }); });
+        if (state.activeYear === 2026) { alert('The 2026 view is read-only — switch back to 2027 to edit settings.'); return; }
+        const periods = activePeriods();
+        ['stocks','bonds','crypto','gold'].forEach(a => { pState().begBalances[a] = getRawValue(document.getElementById(`input-beg-${a}`).value); periods.forEach(p => { if (a === 'crypto') { const thbVal = document.getElementById(`input-eb-crypto-thb-${p}`).value; const usdsVal = document.getElementById(`input-eb-crypto-usds-${p}`).value; const usdoVal = document.getElementById(`input-eb-crypto-usdo-${p}`).value; pState().endBalances.crypto[p] = { thb: thbVal !== '' ? getRawValue(thbVal) : null, usds: usdsVal !== '' ? getRawValue(usdsVal) : null, usdo: usdoVal !== '' ? getRawValue(usdoVal) : null }; } else pState().endBalances[a][p] = document.getElementById(`input-eb-${a}-${p}`).value !== '' ? getRawValue(document.getElementById(`input-eb-${a}-${p}`).value) : null; pState().benchmarks[a][p] = document.getElementById(`input-bm-${p}-${a}`).value !== '' ? getRawValue(document.getElementById(`input-bm-${p}-${a}`).value) : null; pState().benchmarks[a].name = document.getElementById(`input-bm-name-${a}`).value; }); });
         // World (ACWI) — single blended benchmark, no beg/end balance of its own
         if (document.getElementById('input-bm-name-world')) {
             pState().benchmarks.world.name = document.getElementById('input-bm-name-world').value;
-            [1,2,3,4].forEach(q => { const el = document.getElementById(`input-bm-q${q}-world`); pState().benchmarks.world[`q${q}`] = el && el.value !== '' ? getRawValue(el.value) : null; });
+            periods.forEach(p => { const el = document.getElementById(`input-bm-${p}-world`); pState().benchmarks.world[p] = el && el.value !== '' ? getRawValue(el.value) : null; });
             localStorage.setItem('benchmarks_world_port1', JSON.stringify(pState().benchmarks.world));
         }
-        ['beginning','q1','q2','q3','q4'].forEach(r => state.rates[r] = document.getElementById('rate-'+r).value !== '' ? getRawValue(document.getElementById('rate-'+r).value) : null);
+        ['beginning', ...periods].forEach(r => { const el = document.getElementById('rate-'+r); if (el) state.rates[r] = el.value !== '' ? getRawValue(el.value) : null; });
         localStorage.setItem('goal_port1', JSON.stringify(state.portfolios.port1.goal));
         localStorage.setItem('goal_port2', JSON.stringify(state.portfolios.port2.goal));
         updateDashboard(); alert(`Applied successfully!`);
@@ -7013,13 +7123,19 @@
     function normalizeSheetPeriod(value) {
         const v = String(value || '').trim().toLowerCase();
         if (v === 'beg' || v === 'beginning') return 'Beg';
-        const m = v.match(/^q([1-4])$/);
-        return m ? `Q${m[1]}` : '';
+        const q = v.match(/^q([1-4])$/);
+        if (q) return `Q${q[1]}`;
+        const m = v.match(/^m([1-12])$/);
+        if (m) return `M${m[1]}`;
+        const months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+        const mi = months.indexOf(v);
+        if (mi >= 0) return `M${mi + 1}`;
+        return '';
     }
 
     function applySheetHoldings(holdings) {
         if (!Array.isArray(holdings)) return;
-        const periods = ['Beg', 'Q1', 'Q2', 'Q3', 'Q4'];
+        const periods = ['Beg', ...activePeriods().map(periodUpper)];
         const grouped = {};
         PLATFORM_ASSETS.forEach(asset => periods.forEach(period => grouped[ddKey(asset, period)] = []));
 
@@ -7053,6 +7169,11 @@
         const settings = data && (data.settings || data);
         if (!settings || typeof settings !== 'object') return false;
         const target = state.portfolios.port1;
+        // Detect the sheet's period cadence: monthly (m1..m12) if the live
+        // Setting_data tab has month rows, otherwise quarterly (q1..q4).
+        const ebStocks = settings.endBalances && settings.endBalances.stocks;
+        const hasMonthly = !!(ebStocks && Object.keys(ebStocks).some(k => String(k).startsWith('m')));
+        target.periods = hasMonthly ? MONTHLY_PERIODS : QUARTERLY_PERIODS;
         if (settings.begBalances) target.begBalances = Object.assign(getEmptyBegBalances(), settings.begBalances);
         if (settings.endBalances) target.endBalances = Object.assign(getEmptyEndBalances(), settings.endBalances);
         if (settings.benchmarks) {
@@ -7065,15 +7186,16 @@
                     if (w && typeof w === 'object') {
                         const merged = Object.assign(getEmptyBenchmarks().world, w);
                         const sw = target.benchmarks.world || {};
-                        ['name', 'q1', 'q2', 'q3', 'q4'].forEach(k => { if (sw[k] !== null && sw[k] !== undefined && sw[k] !== '') merged[k] = sw[k]; });
+                        ['name', ...target.periods].forEach(k => { if (sw[k] !== null && sw[k] !== undefined && sw[k] !== '') merged[k] = sw[k]; });
                         target.benchmarks.world = merged;
                     }
                 }
             } catch (e) { /* ignore corrupt cache */ }
         }
-        if (settings.rates) state.rates = Object.assign({ beginning: null, q1: null, q2: null, q3: null, q4: null }, settings.rates);
+        if (settings.rates) state.rates = Object.assign(emptyRates(target.periods), settings.rates);
         target.holdings = Array.isArray(settings.holdings) ? settings.holdings.slice() : [];
         applySheetHoldings(target.holdings);
+        rebuildPeriodControls();
         if (document.getElementById('tab-settings')?.classList.contains('active')) initSettings();
         if (document.getElementById('tab-structure')?.classList.contains('active')) renderStructure();
         return true;
@@ -8490,6 +8612,7 @@ onkeypress="if(event.key==='Enter'){this.blur()}" />`;
         applyColorTheme(localStorage.getItem(THEME_KEY) || 'dark');
         applySidebarState();
         updatePortfolioControls();
+        rebuildPeriodControls();
         initHoldingsBreakdownDefaultPeriod();
         applyHoldingsPanelState();
         try {
@@ -8692,7 +8815,8 @@ onkeypress="if(event.key==='Enter'){this.blur()}" />`;
         const quarterEl = document.getElementById('hb-quarter');
         if (quarterEl) {
             const latest = getLatestClosedPeriod();
-            quarterEl.value = latest === 'Beg' ? 'Q1' : latest;
+            const upperPeriods = activePeriods().map(periodUpper);
+            quarterEl.value = latest === 'Beg' ? upperPeriods[0] : latest;
         }
         // sync button active states
         hbSyncAssetButtons();
@@ -9357,7 +9481,7 @@ Click to see tickers`;
 
     // Get named rows from previous period to carry forward
     function ddPrevRows(asset, quarter) {
-        const periods = ['Beg','Q1','Q2','Q3','Q4'];
+        const periods = ['Beg', ...activePeriods().map(periodUpper)];
         const idx = periods.indexOf(quarter);
         if (idx <= 0) return [];
         return ddLoad(asset, periods[idx - 1]);
@@ -9383,10 +9507,10 @@ Click to see tickers`;
 
         document.getElementById('dd-accent').style.background = color;
         document.getElementById('dd-title').textContent       = label + ' — Holdings';
-        document.getElementById('dd-subtitle').textContent    = 'Track holdings per quarter · Movement auto-calculated from previous period';
+        document.getElementById('dd-subtitle').textContent    = `Track holdings per ${activePeriods()[0].startsWith('m') ? 'month' : 'quarter'} · Movement auto-calculated from previous period`;
 
-        // Quarter tabs
-        const periods = ['Beg','Q1','Q2','Q3','Q4'];
+        // Period tabs
+        const periods = ['Beg', ...activePeriods().map(periodUpper)];
         const tabsEl  = document.getElementById('dd-tabs');
         tabsEl.innerHTML = '';
         periods.forEach(p => {
@@ -9404,9 +9528,8 @@ Click to see tickers`;
         if (ddQuarter === 'Beg') {
             qBal = pState().begBalances[ddAsset] || 0;
         } else {
-            const qNum = parseInt(ddQuarter[1]);
             const c = state.computed[ddAsset];
-            if (c?.[`q${qNum}`]) { qBal = ddGetAssetBalForPeriod(ddAsset, ddQuarter); qGrowth = c[`q${qNum}`].growth ?? null; }
+            if (c?.[ddQuarter.toLowerCase()]) { qBal = ddGetAssetBalForPeriod(ddAsset, ddQuarter); qGrowth = c[ddQuarter.toLowerCase()].growth ?? null; }
         }
         const totalPort = ['stocks','bonds','crypto','gold'].reduce((s,a) => {
             if (ddQuarter === 'Beg') return s + (pState().begBalances[a]||0);
@@ -9537,7 +9660,7 @@ Click to see tickers`;
     }
 
     function ddPrevPeriod(quarter) {
-        const periods = ['Beg','Q1','Q2','Q3','Q4'];
+        const periods = ['Beg', ...activePeriods().map(periodUpper)];
         const idx = periods.indexOf(quarter);
         return idx > 0 ? periods[idx-1] : null;
     }
@@ -9545,8 +9668,7 @@ Click to see tickers`;
     function ddGetAssetBalForPeriod(asset, quarter) {
         if (!quarter) return 0;
         if (quarter === 'Beg') return pState().begBalances[asset] || 0;
-        const qNum = parseInt(quarter[1]);
-        const qData = state.computed[asset]?.[`q${qNum}`];
+        const qData = state.computed[asset]?.[quarter.toLowerCase()];
         return qData?.end ?? qData?.running ?? 0;
     }
 
