@@ -1422,7 +1422,7 @@
         .fm-seg button { border:0; background:transparent; color:#94A3B8; font-size:11px; font-weight:700; padding:6px 14px; border-radius:6px; cursor:pointer; }
         .fm-seg button:hover { color:#F8FAFC; }
         .fm-seg button.active { background:#14B8A6; color:#062B27; }
-        .fm-table { width:100%; border-collapse:collapse; font-size:12px; min-width:900px; }
+        .fm-table { width:100%; border-collapse:collapse; font-size:14px; min-width:900px; }
         .fm-table th { padding:8px; color:#64748B; font-size:9px; font-weight:800; text-transform:uppercase; letter-spacing:.07em; text-align:left; border-bottom:1px solid #334155; white-space:nowrap; }
         .fm-table td { padding:7px 8px; color:#CBD5E1; border-bottom:1px dashed rgba(71,85,105,.35); white-space:nowrap; }
         .fm-table td.desc { white-space:normal; color:#94A3B8; min-width:140px; }
@@ -2210,6 +2210,24 @@
                         </div>
                     </div>
 
+                    <!-- ── Credit Card Timeline ───────────────────────── -->
+                    <div class="cf-section-label">Credit cards · statement &amp; payment timeline</div>
+                    <section class="cf-panel" id="cf-panel-timeline">
+                        <div class="cf-panel-head">
+                            <div><h4 class="cf-title">Credit Card Timeline</h4></div>
+                            <div class="cf-calendar-legend">
+                                <span><i class="cf-calendar-dot"></i> STATE</span>
+                                <span><i class="cf-calendar-dot due"></i> PAY</span>
+                                <span>Line = billing range · drag a marker to change its day</span>
+                                <button id="cf-toggle-all-banks" class="cf-calendar-toggle" type="button" onclick="cfToggleAllTimelineBanks()"></button>
+                            </div>
+                            <button class="cf-collapse-btn" type="button" title="Collapse" onclick="cfTogglePanel('timeline')"><i class="fa-solid fa-chevron-up"></i></button>
+                        </div>
+                        <div class="cf-calendar-wrap">
+                            <div id="cf-card-timeline" class="cf-calendar"></div>
+                        </div>
+                    </section>
+
                     <!-- ── Monthly spending + Investment returns ──────── -->
                     <div class="cf-two-col">
                         <section class="cf-panel" id="cf-panel-monthly">
@@ -2299,24 +2317,6 @@
                             <div id="cf-taxfund-empty" class="cf-empty">No tax funds yet — click Add.</div>
                         </section>
                     </div>
-
-                    <!-- ── Credit Card Timeline ───────────────────────── -->
-                    <div class="cf-section-label">Credit cards · statement &amp; payment timeline</div>
-                    <section class="cf-panel" id="cf-panel-timeline">
-                        <div class="cf-panel-head">
-                            <div><h4 class="cf-title">Credit Card Timeline</h4></div>
-                            <div class="cf-calendar-legend">
-                                <span><i class="cf-calendar-dot"></i> STATE</span>
-                                <span><i class="cf-calendar-dot due"></i> PAY</span>
-                                <span>Line = billing range · drag a marker to change its day</span>
-                                <button id="cf-toggle-all-banks" class="cf-calendar-toggle" type="button" onclick="cfToggleAllTimelineBanks()"></button>
-                            </div>
-                            <button class="cf-collapse-btn" type="button" title="Collapse" onclick="cfTogglePanel('timeline')"><i class="fa-solid fa-chevron-up"></i></button>
-                        </div>
-                        <div class="cf-calendar-wrap">
-                            <div id="cf-card-timeline" class="cf-calendar"></div>
-                        </div>
-                    </section>
                 </div>
                 <!-- ══════════ FAMILY'S MONEY (port3 sub-tab) ══════════ -->
                 <div id="fm-dashboard-view" class="fm-workspace cf-workspace hidden space-y-4">
