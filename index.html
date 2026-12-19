@@ -1159,6 +1159,23 @@
 
         /* ── Personal cashflow planner ── */
         .cf-workspace { --cf-accent:#14B8A6; --cf-warning:#F59E0B; --cf-danger:#F87171; --cf-good:#34D399; }
+        .general-subtabs {
+            display:flex; gap:6px; margin-bottom:16px;
+            border:1px solid #334155; border-radius:10px; padding:4px;
+            background:rgba(15,23,42,.5); width:fit-content;
+        }
+        .general-subtab {
+            display:flex; align-items:center; gap:7px;
+            padding:7px 14px; border:0; border-radius:7px; cursor:pointer;
+            background:transparent; color:#94A3B8; font-size:12px; font-weight:700;
+            transition:all .15s;
+        }
+        .general-subtab i { font-size:12px; }
+        .general-subtab:hover { color:#F8FAFC; background:rgba(148,163,184,.08); }
+        .general-subtab.active { background:#14B8A6; color:#062B27; }
+        body.theme-light .general-subtabs { background:#FFFFFF; border-color:#CBD5E1; }
+        body.theme-light .general-subtab { color:#475569; }
+        body.theme-light .general-subtab:hover { color:#0F172A; background:#F1F5F9; }
         .cf-toolbar, .cf-panel, .cf-stat {
             background:#111827; border:1px solid #334155; border-radius:8px;
         }
@@ -1610,12 +1627,12 @@
                 <button id="btn-structure" onclick="switchStructure()" class="flex-1 py-1.5 text-xs font-bold rounded-md text-slate-400 hover:text-white hover:bg-slate-700/50 transition-all">Structure</button>
             </div>
             <button id="btn-port3" onclick="switchPortfolio('port3')" class="mt-2 w-full py-1.5 text-xs font-bold rounded-md border border-slate-700 text-slate-400 hover:text-white hover:border-teal-500/60 hover:bg-teal-500/10 transition-all">
-                Cashflow Planner
+                General
             </button>
             <div id="sidebar-port-toggle-collapsed" aria-label="Portfolio selector">
                 <button id="btn-port1-c" class="collapsed-port-btn" onclick="switchPortfolio('port1')" title="Core Port" aria-label="Core Port"></button>
                 <button id="btn-structure-c" class="collapsed-port-btn" onclick="switchStructure()" title="Structure" aria-label="Structure"></button>
-                <button id="btn-port3-c" class="collapsed-port-btn" onclick="switchPortfolio('port3')" title="Cashflow Planner" aria-label="Cashflow Planner"></button>
+                <button id="btn-port3-c" class="collapsed-port-btn" onclick="switchPortfolio('port3')" title="General" aria-label="General"></button>
             </div>
         </div>
 
@@ -1635,7 +1652,7 @@
             <div class="port-toggle bg-slate-800/80 p-1 rounded-lg flex space-x-1 border border-slate-700">
                 <button id="btn-port1-m" onclick="switchPortfolio('port1')" class="flex-1 py-1 text-[10px] font-bold rounded-md bg-blue-600 text-white shadow transition-all">Core</button>
                 <button id="btn-structure-m" onclick="switchStructure()" class="flex-1 py-1 text-[10px] font-bold rounded-md text-slate-400 hover:bg-slate-700/50 transition-all">Structure</button>
-                <button id="btn-port3-m" onclick="switchPortfolio('port3')" class="flex-1 py-1 text-[10px] font-bold rounded-md text-slate-400 hover:bg-slate-700/50 transition-all">Cash</button>
+                <button id="btn-port3-m" onclick="switchPortfolio('port3')" class="flex-1 py-1 text-[10px] font-bold rounded-md text-slate-400 hover:text-white hover:bg-slate-700/50 transition-all">Gen</button>
             </div>
         </nav>
     </aside>
@@ -2102,6 +2119,12 @@
                     </div>
                 </div>
 
+                <!-- ══════════ GENERAL PAGE (port3) ══════════ -->
+                <div id="general-dashboard-view" class="hidden">
+                    <div class="general-subtabs">
+                        <button id="gm-tab-cashflow" class="general-subtab active" type="button" onclick="switchGeneralTab('cashflow')"><i class="fa-solid fa-money-bill-transfer"></i> Cashflow Planner</button>
+                        <button id="gm-tab-family" class="general-subtab" type="button" onclick="switchGeneralTab('family')"><i class="fa-solid fa-users"></i> Family's money</button>
+                    </div>
                 <!-- ══════════ PERSONAL CASHFLOW PLANNER ══════════ -->
                 <div id="cf-dashboard-view" class="cf-workspace hidden space-y-4">
                     <div class="cf-toolbar">
@@ -2219,6 +2242,35 @@
                         </div>
                     </section>
                 </div>
+                <!-- ══════════ FAMILY'S MONEY (port3 sub-tab) ══════════ -->
+                <div id="fm-dashboard-view" class="fm-workspace hidden space-y-4">
+                    <div class="cf-toolbar">
+                        <div>
+                            <div class="cf-kicker">Family's money</div>
+                            <h3 class="text-xl font-bold text-white mt-1">Loan Tracking</h3>
+                        </div>
+                    </div>
+
+                    <section class="cf-panel" id="fm-panel-loans">
+                        <div class="cf-panel-head">
+                            <div>
+                                <h4 class="cf-title">Loan Repayment Tracker</h4>
+                                <div class="cf-subtle">Loans borrowed from Mom — principal, repayments held in your bank, repayments sent to Mom, and what's left.</div>
+                            </div>
+                            <button class="cf-btn" type="button" onclick="fmAddLoan()"><i class="fa-solid fa-plus"></i> Add loan</button>
+                        </div>
+                        <div class="cf-table-wrap">
+                            <table class="cf-mini-table">
+                                <colgroup><col style="width:22%"><col style="width:17%"><col style="width:19%"><col style="width:19%"><col style="width:18%"><col style="width:5%"></colgroup>
+                                <thead><tr><th>Loan</th><th class="num">Principal (฿)</th><th class="num">In my bank (฿)</th><th class="num">To Mom (฿)</th><th class="num">Remaining (฿)</th><th></th></tr></thead>
+                                <tbody id="fm-loans-tbody"></tbody>
+                                <tfoot><tr><td>Totals</td><td class="num" id="fm-total-principal">฿0</td><td class="num" id="fm-total-inbank">฿0</td><td class="num" id="fm-total-tomom">฿0</td><td class="num" id="fm-total-remaining">฿0</td><td></td></tr></tfoot>
+                            </table>
+                        </div>
+                        <div id="fm-loans-empty" class="cf-empty">No loans yet — click Add loan.</div>
+                    </section>
+                </div>
+                </div><!-- /general-dashboard-view -->
             </div>
 
 
@@ -2932,6 +2984,7 @@
 
     const state = {
         currentPort: 'port1', rates: savedRates,
+        generalTab: 'cashflow',
         portfolios: {
             port1: { goal: createDefaultGoal(), periods: MONTHLY_PERIODS, begBalances: getEmptyBegBalances(), endBalances: getEmptyEndBalances(), benchmarks: getEmptyBenchmarks(), holdings: [], flows: [] },
             port2: { goal: createDefaultGoal(), periods: MONTHLY_PERIODS, begBalances: getEmptyBegBalances(), endBalances: getEmptyEndBalances(), benchmarks: getEmptyBenchmarks(), holdings: [], flows: [] }
@@ -4348,19 +4401,42 @@
         const isCashflow = state.currentPort === 'port3';
         document.getElementById('core-dashboard-view')?.classList.toggle('hidden', isSatellite || isCashflow);
         document.getElementById('sat-dashboard-view')?.classList.toggle('hidden', !isSatellite);
-        document.getElementById('cf-dashboard-view')?.classList.toggle('hidden', !isCashflow);
+        document.getElementById('general-dashboard-view')?.classList.toggle('hidden', !isCashflow);
         document.getElementById('core-transactions-view')?.classList.toggle('hidden', isSatellite || isCashflow);
         document.getElementById('sat-transactions-view')?.classList.toggle('hidden', !isSatellite);
+        if (isCashflow) applyGeneralTab();
         const activeTab = document.querySelector('.tab-content.active')?.id?.replace('tab-','') || 'dashboard';
         const titles = isCashflow
-            ? { dashboard: 'Personal Cashflow Planner' }
+            ? { dashboard: (state.generalTab === 'family' ? "Family's money" : 'Personal Cashflow Planner') }
             : isSatellite
                 ? { dashboard: 'Satellite Trading Dashboard', transactions: 'Satellite Trade Ledger', wheel: 'Wheel Strategy', settings: 'Settings' }
                 : { dashboard: 'Portfolio Overview', transactions: 'Transaction Ledger', wheel: 'Wheel Strategy', settings: 'Settings' };
         const title = document.getElementById('page-title');
         if (title) title.textContent = titles[activeTab] || '';
         if (isSatellite) requestAnimationFrame(satRenderAll);
-        if (isCashflow) requestAnimationFrame(cfRenderAll);
+        if (isCashflow) { requestAnimationFrame(cfRenderAll); fmRenderAll(); }
+    }
+
+    // ── General page (port3) sub-tabs: Cashflow Planner | Family's money ──
+    function applyGeneralTab() {
+        const tab = state.generalTab || 'cashflow';
+        document.getElementById('cf-dashboard-view')?.classList.toggle('hidden', tab !== 'cashflow');
+        document.getElementById('fm-dashboard-view')?.classList.toggle('hidden', tab !== 'family');
+        const cfBtn = document.getElementById('gm-tab-cashflow');
+        const fmBtn = document.getElementById('gm-tab-family');
+        if (cfBtn) cfBtn.className = 'general-subtab' + (tab === 'cashflow' ? ' active' : '');
+        if (fmBtn) fmBtn.className = 'general-subtab' + (tab === 'family' ? ' active' : '');
+    }
+
+    function switchGeneralTab(tab) {
+        state.generalTab = (tab === 'family') ? 'family' : 'cashflow';
+        applyGeneralTab();
+        const title = document.getElementById('page-title');
+        if (title && state.currentPort === 'port3') {
+            title.textContent = state.generalTab === 'family' ? "Family's money" : 'Personal Cashflow Planner';
+        }
+        if (state.generalTab === 'family') fmRenderAll();
+        else cfRenderAll();
     }
 
     async function satExecutionFx(date, currency, saved={}) {
@@ -5332,6 +5408,152 @@
         cfRenderTaxFunds();
         cfRenderTimeline();
         cfApplyPanelCollapsed();
+    }
+
+    // ── Family's money: loan repayment tracking ─────────────────────
+    // FM_LOANS_KEY: [{ id, loan, principal, inBank, toMom }]
+    // Remaining is computed = principal - (inBank + toMom).
+    // Syncs to the "Family_loans" sheet tab via family_read / family_write.
+    const FM_LOANS_KEY = 'family_loans_v1';
+
+    function fmLoanRows() {
+        try {
+            const raw = JSON.parse(localStorage.getItem(FM_LOANS_KEY) || '[]');
+            if (!Array.isArray(raw)) return [];
+            return raw.map((row, i) => ({
+                id: String(row.id || `loan_${i + 1}`),
+                loan: String(row.loan || ''),
+                principal: Math.max(0, satNumber(row.principal)),
+                inBank: Math.max(0, satNumber(row.inBank)),
+                toMom: Math.max(0, satNumber(row.toMom))
+            }));
+        } catch (error) { return []; }
+    }
+
+    function fmSaveLoans(rows) {
+        localStorage.setItem(FM_LOANS_KEY, JSON.stringify(rows));
+    }
+
+    function fmRemaining(row) {
+        return Math.max(0, row.principal - (row.inBank + row.toMom));
+    }
+
+    function fmAddLoan() {
+        const rows = fmLoanRows();
+        rows.push({ id: `loan_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, loan: '', principal: 0, inBank: 0, toMom: 0 });
+        fmSaveLoans(rows);
+        fmQueuePush();
+        fmRenderLoans();
+    }
+
+    function fmDeleteLoan(id) {
+        fmSaveLoans(fmLoanRows().filter(row => row.id !== id));
+        fmQueuePush();
+        fmRenderLoans();
+    }
+
+    function fmSetLoan(id, field, input) {
+        const rows = fmLoanRows().map(row => {
+            if (row.id !== id) return row;
+            if (field === 'principal' || field === 'inBank' || field === 'toMom') row[field] = Math.max(0, satNumber(input.value));
+            else row[field] = String(input.value);
+            return row;
+        });
+        fmSaveLoans(rows);
+        fmQueuePush();
+        fmUpdateComputed(id);
+    }
+
+    // Update only the computed Remaining cell + totals (no full re-render)
+    // so the focused input keeps focus while typing.
+    function fmUpdateComputed(id) {
+        const row = fmLoanRows().find(r => r.id === id);
+        if (row) {
+            const tr = document.querySelector(`#fm-loans-tbody tr[data-id="${id}"]`);
+            if (tr) {
+                const remCell = tr.querySelector('.fm-remaining');
+                if (remCell) remCell.textContent = satMoney(fmRemaining(row));
+            }
+        }
+        fmUpdateTotals();
+    }
+
+    function fmUpdateTotals() {
+        const rows = fmLoanRows();
+        const setTotal = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = satMoney(val); };
+        setTotal('fm-total-principal', rows.reduce((s, r) => s + r.principal, 0));
+        setTotal('fm-total-inbank', rows.reduce((s, r) => s + r.inBank, 0));
+        setTotal('fm-total-tomom', rows.reduce((s, r) => s + r.toMom, 0));
+        setTotal('fm-total-remaining', rows.reduce((s, r) => s + fmRemaining(r), 0));
+    }
+
+    function fmRenderLoans() {
+        const tbody = document.getElementById('fm-loans-tbody');
+        if (!tbody) return;
+        const rows = fmLoanRows();
+        const emptyEl = document.getElementById('fm-loans-empty');
+        if (emptyEl) emptyEl.classList.toggle('hidden', rows.length > 0);
+        tbody.innerHTML = rows.map(row => `<tr data-id="${satEsc(row.id)}">
+            <td><input class="cf-mini-input" type="text" placeholder="e.g. Nine's condo" value="${satEsc(row.loan)}" oninput="fmSetLoan('${row.id}','loan',this)"></td>
+            <td class="num"><input class="cf-mini-input" type="text" inputmode="decimal" placeholder="0" value="${row.principal > 0 ? row.principal.toLocaleString('en-US') : ''}" oninput="cfFormatAmount(this); fmSetLoan('${row.id}','principal',this)"></td>
+            <td class="num"><input class="cf-mini-input" type="text" inputmode="decimal" placeholder="0" value="${row.inBank > 0 ? row.inBank.toLocaleString('en-US') : ''}" oninput="cfFormatAmount(this); fmSetLoan('${row.id}','inBank',this)"></td>
+            <td class="num"><input class="cf-mini-input" type="text" inputmode="decimal" placeholder="0" value="${row.toMom > 0 ? row.toMom.toLocaleString('en-US') : ''}" oninput="cfFormatAmount(this); fmSetLoan('${row.id}','toMom',this)"></td>
+            <td class="num"><span class="fm-remaining">${satMoney(fmRemaining(row))}</span></td>
+            <td><button class="cf-mini-del" type="button" title="Remove loan" onclick="fmDeleteLoan('${row.id}')"><i class="fa-solid fa-xmark"></i></button></td>
+        </tr>`).join('');
+        fmUpdateTotals();
+    }
+
+    function fmRenderAll() {
+        fmRenderLoans();
+    }
+
+    // ── Family's money: Sheets sync ─────────────────────────────────
+    let fmPushTimer = null;
+    function fmQueuePush() {
+        if (fmPushTimer) clearTimeout(fmPushTimer);
+        fmPushTimer = setTimeout(() => { fmPushTimer = null; fmPushToSheets(true); }, 1500);
+    }
+
+    function fmPushRows() {
+        return fmLoanRows().map(row => ({
+            loan: row.loan,
+            principal: row.principal,
+            inBank: row.inBank,
+            toMom: row.toMom
+        }));
+    }
+
+    async function fmPullFromSheets(silent=false) {
+        try {
+            const data = await fetchGsAction('family_read');
+            if (data && Array.isArray(data.loans)) {
+                const rows = data.loans.map((row, i) => ({
+                    id: String(row.id || `loan_${i + 1}`),
+                    loan: String(row.loan || ''),
+                    principal: Math.max(0, satNumber(row.principal)),
+                    inBank: Math.max(0, satNumber(row.inBank)),
+                    toMom: Math.max(0, satNumber(row.toMom))
+                })).filter(row => row.loan || row.principal > 0 || row.inBank > 0 || row.toMom > 0);
+                fmSaveLoans(rows);
+            }
+        } catch (error) {
+            if (!silent) console.warn('Family loans pull error:', error.message);
+        }
+        fmRenderLoans();
+        return true;
+    }
+
+    async function fmPushToSheets(silent=false) {
+        const url = getGsUrl();
+        if (!url) return false;
+        try {
+            await postGsWrite({ action: 'family_write', loans: fmPushRows() });
+            return true;
+        } catch (error) {
+            if (!silent) console.warn('Family loans push error:', error.message);
+            return false;
+        }
     }
 
     // ── Sheets sync (Cashflow Planner v2) ────────────────────────────
@@ -6952,6 +7174,7 @@
                 ok = await satPullFromSheets(true, { forcePrices: true });
             } else if (page === 'cashflow') {
                 ok = await cfPullFromSheets(true);
+                await fmPullFromSheets(true);
             }
         } catch(e) { ok = false; }
 
@@ -6973,7 +7196,8 @@
         try { invOk = await loadFromGSheet(); } catch(e) {}
         try { wheelOk = await wPullFromSheets(true); } catch(e) {}
         try { satelliteOk = await satPullFromSheets(true, { forcePrices: true }); } catch(e) {}
-        try { cashflowOk = await cfPullFromSheets(true); } catch(e) {}
+        try { cashflowOk = await cfPullFromSheets(true); } catch(e) {}        try { await fmPullFromSheets(true); } catch(e) {}
+
         try { updateDashboard(); renderMonthlyTiers(); wCalcAll(); } catch(e) { console.error('Render after sync failed:', e); }
         reapplyYearViewAfterRefresh();
         setRefreshSpin(false);
@@ -7031,7 +7255,8 @@
         try { invOk  = await loadFromGSheet(); } catch(e) {}
         try { wheelOk = await wPullFromSheets(true); } catch(e) {}
         try { satelliteOk = await satPullFromSheets(true, { forcePrices: true }); } catch(e) {}
-        try { cashflowOk = await cfPullFromSheets(true); } catch(e) {}
+        try { cashflowOk = await cfPullFromSheets(true); } catch(e) {}        try { await fmPullFromSheets(true); } catch(e) {}
+
         try { updateDashboard(); renderMonthlyTiers(); wCalcAll(); } catch(e) { console.error('Render after sync failed:', e); }
         setRefreshSpin(false);
         const now = new Date().toLocaleTimeString('th-TH', {hour:'2-digit', minute:'2-digit'});
@@ -7056,7 +7281,8 @@
         try { invOk  = await loadFromGSheet(); } catch(e) {}
         try { wheelOk = await wPullFromSheets(true); } catch(e) {}
         try { satelliteOk = await satPullFromSheets(true, { forcePrices: true }); } catch(e) {}
-        try { cashflowOk = await cfPullFromSheets(true); } catch(e) {}
+        try { cashflowOk = await cfPullFromSheets(true); } catch(e) {}        try { await fmPullFromSheets(true); } catch(e) {}
+
         try { updateDashboard(); renderMonthlyTiers(); wCalcAll(); } catch(e) { console.error('Render after sync failed:', e); }
         setRefreshSpin(false);
         const now = new Date().toLocaleTimeString('th-TH', {hour:'2-digit', minute:'2-digit'});
@@ -8623,7 +8849,7 @@ onkeypress="if(event.key==='Enter'){this.blur()}" />`;
         saveGoals();
 
         satApplyWorkspace();
-        updateDashboard(); renderMonthlyTiers(); satRenderAll(); cfRenderAll(); renderYearToggle();
+        updateDashboard(); renderMonthlyTiers(); satRenderAll(); cfRenderAll(); fmRenderAll(); renderYearToggle();
         satWarmFxRates().catch(error => console.warn('Satellite FX warm-up failed:', error));
         setTimeout(satAutoRefreshBenchmarks, 2500);
         fetchFearGreedIndexes();
@@ -8643,7 +8869,8 @@ onkeypress="if(event.key==='Enter'){this.blur()}" />`;
             try { invOk  = await loadFromGSheet(); } catch(e) {}
             try { wheelOk = await wPullFromSheets(true); } catch(e) {}
             try { satelliteOk = await satPullFromSheets(true, { forcePrices: true }); } catch(e) {}
-            try { cashflowOk = await cfPullFromSheets(true); } catch(e) {}
+            try { cashflowOk = await cfPullFromSheets(true); } catch(e) {}            try { await fmPullFromSheets(true); } catch(e) {}
+
             if (satelliteOk) satRefreshMarketPrices(false).catch(error => console.warn('Market price refresh failed:', error.message));
             // Always call updateDashboard after all pulls complete
             try { updateDashboard(); renderMonthlyTiers(); wCalcAll(); } catch(e) { console.error('Render after sync failed:', e); }

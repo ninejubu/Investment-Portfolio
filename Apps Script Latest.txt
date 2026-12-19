@@ -6,11 +6,13 @@
 //  GET  ?action=satellite_read  → satelliteRead
 //  GET  ?action=satellite_benchmark → satelliteBenchmark
 //  GET  ?action=cashflow_read   → cashflowRead
+//  GET  ?action=family_read     → familyRead
 //  GET  ?action=archive_read    → archiveRead  (prior-year flows + settings for the 2026/2027 toggle)
 //  POST action=wheel_write      → wheelWrite
 //  POST action=satellite_write  → satelliteWrite
 //  POST action=satellite_refresh_prices → satelliteRefreshPrices
 //  POST action=cashflow_write   → cashflowWrite
+//  POST action=family_write     → familyWrite
 //  POST action=activities_write → activitiesWrite
 //
 //  Security setup:
@@ -38,6 +40,8 @@ var TAB_INV_DATA      = "Investment data";
 // "Setting_data 2026" is a frozen copy of the Setting_data tab as of end-2026.
 var TAB_ACTIVITY_LOG  = "Activity Log";
 var TAB_SETTING_2026  = "Setting_data 2026";
+// Family's money: loan repayment tracking (General page → Family's money tab).
+var TAB_FAMILY_LOANS  = "Family_loans";
 var INV_COL = {
   // region name -> { first (1-based col), fields in order }
   monthly:   { first: 1,  fields: ['month', 'income', 'expense'] },       // A-C
@@ -57,6 +61,7 @@ function doGet(e) {
   if (p.action === 'satellite_refresh_prices')
     return jsonOut({ error: 'Price refresh requires POST authentication' });
   if (p.action === 'cashflow_read')      return cashflowRead();
+  if (p.action === 'family_read')        return familyRead();
   if (p.action === 'archive_read')       return archiveRead();
   return investRead();
 }
@@ -76,6 +81,7 @@ function doPost(e) {
     if (data.action === 'satellite_write') return satelliteWrite(data);
     if (data.action === 'satellite_refresh_prices') return satelliteRefreshPrices(data);
     if (data.action === 'cashflow_write') return cashflowWrite(data);
+    if (data.action === 'family_write') return familyWrite(data);
     return jsonOut({ error: 'Unknown action: ' + data.action });
   } finally {
     lock.releaseLock();
@@ -504,6 +510,10 @@ var SAT_TRADE_HEADERS = [
   'currency','fxRate','fxDate','fxSource','platform','note','tags','pairNote','reference','realizedPL','createdAt'
 ];
 
+// Family's money: loan repayment tracking.
+// Remaining is computed client-side = principal - (inBank + toMom).
+var FM_LOAN_HEADERS = ['loan','principal','inBank','toMom'];
+
 function satelliteRead(p) {
   try {
     var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
@@ -524,6 +534,34 @@ function satelliteWrite(data) {
     var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     writeStructuredSheet(ss, TAB_SAT_POSITIONS, SAT_POSITION_HEADERS, data.positions || []);
     writeStructuredSheet(ss, TAB_SAT_TRADES, SAT_TRADE_HEADERS, data.trades || []);
+    return jsonOut({ ok: true, timestamp: new Date().toISOString() });
+  } catch (err) {
+    return jsonOut({ error: err.message });
+  }
+}
+
+// ============================================================
+//  Family's money — loan repayment tracking
+//  Tab "Family_loans": row 1 title, row 2 note, row 3 headers,
+//  row 4+ data. Remaining is computed client-side.
+// ============================================================
+function familyRead() {
+  try {
+    var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    var sheet = ss.getSheetByName(TAB_FAMILY_LOANS);
+    return jsonOut({
+      initialized: !!sheet,
+      loans: structuredSheetToJson(sheet, FM_LOAN_HEADERS)
+    });
+  } catch (err) {
+    return jsonOut({ error: err.message });
+  }
+}
+
+function familyWrite(data) {
+  try {
+    var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    writeStructuredSheet(ss, TAB_FAMILY_LOANS, FM_LOAN_HEADERS, data.loans || []);
     return jsonOut({ ok: true, timestamp: new Date().toISOString() });
   } catch (err) {
     return jsonOut({ error: err.message });
