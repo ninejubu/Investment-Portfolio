@@ -41,7 +41,8 @@ var TAB_INV_DATA      = "Investment data";
 var TAB_ACTIVITY_LOG  = "Activity Log";
 var TAB_SETTING_2026  = "Setting_data 2026";
 // Family's money: loan repayment tracking (General page → Family's money tab).
-var TAB_FAMILY_LOANS  = "Family_loans";
+// The loan table lives in the "Family's money" tab itself (region M1:Q).
+var TAB_FAMILY_MONEY  = "Family's money";
 var INV_COL = {
   // region name -> { first (1-based col), fields in order }
   monthly:   { first: 1,  fields: ['month', 'income', 'expense'] },       // A-C
@@ -510,9 +511,11 @@ var SAT_TRADE_HEADERS = [
   'currency','fxRate','fxDate','fxSource','platform','note','tags','pairNote','reference','realizedPL','createdAt'
 ];
 
-// Family's money: loan repayment tracking.
-// Remaining is computed client-side = principal - (inBank + toMom).
-var FM_LOAN_HEADERS = ['loan','principal','inBank','toMom'];
+// Family's money: loan repayment tracking, region M1:Q of the
+// "Family's money" tab (the user's own layout): row 1 headers, row 2+ data.
+// LeftAmount = principal - inBank - toMom (computed, written to column Q).
+var FM_LOAN_COL = 13; // column M
+var FM_LOAN_HEADERS = ['loan','principal','inBank','toMom','LeftAmount'];
 
 function satelliteRead(p) {
   try {
@@ -542,16 +545,36 @@ function satelliteWrite(data) {
 
 // ============================================================
 //  Family's money — loan repayment tracking
-//  Tab "Family_loans": row 1 title, row 2 note, row 3 headers,
-//  row 4+ data. Remaining is computed client-side.
+//  Lives in the "Family's money" tab itself, region M1:Q
+//  (the user's own layout): row 1 headers, row 2+ data.
+//  LeftAmount = principal - inBank - toMom (computed, written
+//  to column Q). The main deposit table (A-I) and everything
+//  outside M-Q is never touched.
 // ============================================================
 function familyRead() {
   try {
     var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    var sheet = ss.getSheetByName(TAB_FAMILY_LOANS);
+    var sheet = ss.getSheetByName(TAB_FAMILY_MONEY);
+    var loans = [];
+    if (sheet) {
+      var values = sheet.getDataRange().getValues();
+      for (var r = 1; r < values.length; r++) { // row 2+ (index 1+)
+        var loan      = values[r][FM_LOAN_COL - 1];
+        var principal = values[r][FM_LOAN_COL];
+        var inBank    = values[r][FM_LOAN_COL + 1];
+        var toMom     = values[r][FM_LOAN_COL + 2];
+        if (loan === '' && principal === '' && inBank === '' && toMom === '') continue;
+        loans.push({
+          loan: String(loan == null ? '' : loan),
+          principal: Number(principal) || 0,
+          inBank: Number(inBank) || 0,
+          toMom: Number(toMom) || 0
+        });
+      }
+    }
     return jsonOut({
       initialized: !!sheet,
-      loans: structuredSheetToJson(sheet, FM_LOAN_HEADERS)
+      loans: loans
     });
   } catch (err) {
     return jsonOut({ error: err.message });
@@ -561,7 +584,47 @@ function familyRead() {
 function familyWrite(data) {
   try {
     var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    writeStructuredSheet(ss, TAB_FAMILY_LOANS, FM_LOAN_HEADERS, data.loans || []);
+    var sheet = ss.getSheetByName(TAB_FAMILY_MONEY);
+    if (!sheet) sheet = ss.insertSheet(TAB_FAMILY_MONEY);
+
+    // Header row 1 (M1:Q1) — written only when missing/renamed, so the
+    // user's own header text and cell fill stay untouched.
+    var headerRange = sheet.getRange(1, FM_LOAN_COL, 1, FM_LOAN_HEADERS.length);
+    var current = headerRange.getValues()[0].map(function(h) { return String(h).trim(); });
+    if (current.join('|') !== FM_LOAN_HEADERS.join('|')) {
+      headerRange.setValues([FM_LOAN_HEADERS]);
+    }
+
+    var loans = (data.loans || []).map(function(obj) {
+      var principal = Number(obj.principal) || 0;
+      var inBank = Number(obj.inBank) || 0;
+      var toMom = Number(obj.toMom) || 0;
+      return [
+        String(obj.loan == null ? '' : obj.loan),
+        principal,
+        inBank,
+        toMom,
+        Math.round(Math.max(0, principal - inBank - toMom) * 100) / 100
+      ];
+    });
+
+    // Clear stale rows below the new data — M-Q only, nothing else.
+    var values = sheet.getDataRange().getValues();
+    var lastData = 1; // 1-based row of the last non-empty M-Q row
+    for (var r = 1; r < values.length; r++) {
+      var has = false;
+      for (var c = FM_LOAN_COL - 1; c < FM_LOAN_COL - 1 + FM_LOAN_HEADERS.length; c++) {
+        var v = values[r][c];
+        if (v !== '' && v !== null && v !== undefined) { has = true; break; }
+      }
+      if (has) lastData = r + 1;
+    }
+    if (lastData > 1 + loans.length) {
+      sheet.getRange(2 + loans.length, FM_LOAN_COL, lastData - 1 - loans.length, FM_LOAN_HEADERS.length).clearContent();
+    }
+    if (loans.length) {
+      sheet.getRange(2, FM_LOAN_COL, loans.length, FM_LOAN_HEADERS.length).setValues(loans);
+    }
     return jsonOut({ ok: true, timestamp: new Date().toISOString() });
   } catch (err) {
     return jsonOut({ error: err.message });

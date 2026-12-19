@@ -5413,7 +5413,9 @@
     // ── Family's money: loan repayment tracking ─────────────────────
     // FM_LOANS_KEY: [{ id, loan, principal, inBank, toMom }]
     // Remaining is computed = principal - (inBank + toMom).
-    // Syncs to the "Family_loans" sheet tab via family_read / family_write.
+    // Syncs to the "Family's money" sheet tab, region M1:Q
+    // (row 1 headers: loan, principal, inBank, toMom, LeftAmount;
+    // row 2+ data) via family_read / family_write.
     const FM_LOANS_KEY = 'family_loans_v1';
 
     function fmLoanRows() {
