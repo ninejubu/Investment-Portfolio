@@ -1461,8 +1461,8 @@
         @media (max-width:900px) { .fm-top-row { grid-template-columns:1fr; } }
         .fm-loansum { display:flex; flex-direction:column; gap:10px; padding:6px 2px 2px; }
         .fm-loansum .row { display:flex; justify-content:space-between; align-items:baseline; gap:12px; }
-        .fm-loansum .lbl { color:#94A3B8; font-size:12px; }
-        .fm-loansum .val { font-weight:800; font-size:14px; color:#F8FAFC; }
+        .fm-loansum .lbl { color:#94A3B8; font-size:11px; }
+        .fm-loansum .val { font-weight:800; font-size:13px; color:#F8FAFC; }
         .fm-loansum .val.warn { color:#FBBF24; }
         body.theme-light .fm-loansum .lbl { color:#475569; }
         body.theme-light .fm-loansum .val { color:#0F172A; }
@@ -1475,9 +1475,9 @@
         .fm-holder.nine { color:#5EEAD4; }
         .fm-matrix th, .fm-matrix td { white-space:nowrap; }
         .fm-matrix th { padding:5px 8px; }
-        .fm-matrix td { padding:5px 8px; font-size:12px; }
-        .fm-matrix tfoot td, .fm-matrix tfoot th { color:#F8FAFC; font-weight:800; font-size:12px; }
-        .fm-matrix td.lbl { color:#CBD5E1; font-weight:700; padding-left:6px; font-size:12px; }
+        .fm-matrix td { padding:5px 8px; font-size:11px; }
+        .fm-matrix tfoot td, .fm-matrix tfoot th { color:#F8FAFC; font-weight:800; font-size:11px; }
+        .fm-matrix td.lbl { color:#CBD5E1; font-weight:700; padding-left:6px; font-size:11px; }
         /* Family's money numbers: proportional digits like Core Port (not tabular) */
         .fm-workspace .cf-mini-table tfoot .num { font-variant-numeric:normal; }
         .fm-workspace .cf-mini-input { font-variant-numeric:normal; }
@@ -1747,9 +1747,9 @@
                 <div class="text-xs text-slate-400">
                     USD/THB: <span id="header-rate2" class="text-white font-bold">—</span>
                 </div>
-                <div id="amount-unit-toggle" class="bg-slate-800/80 p-0.5 rounded-lg flex space-x-0.5 border border-slate-700" title="Amount display unit: H = hundreds (1,234.56 → 12.35), ฿ = full baht">
+                <div id="amount-unit-toggle" class="bg-slate-800/80 p-0.5 rounded-lg flex space-x-0.5 border border-slate-700" title="Amount display unit: H = hundreds (1,234.56 → 12.35), B = full baht">
                     <button id="amount-unit-thousand-btn" onclick="setAmountUnit('thousand')" class="px-2.5 py-1 text-[11px] font-bold rounded-md bg-blue-600 text-white shadow transition-all">H</button>
-                    <button id="amount-unit-unit-btn" onclick="setAmountUnit('unit')" class="px-2.5 py-1 text-[11px] font-bold rounded-md text-slate-400 hover:text-white hover:bg-slate-700/50 transition-all">฿</button>
+                    <button id="amount-unit-unit-btn" onclick="setAmountUnit('unit')" class="px-2.5 py-1 text-[11px] font-bold rounded-md text-slate-400 hover:text-white hover:bg-slate-700/50 transition-all">B</button>
                 </div>
                 <button id="theme-toggle" class="theme-toggle" onclick="toggleColorTheme()" title="Switch dark or light mode" aria-label="Switch dark or light mode" aria-pressed="false">
                     <span class="theme-toggle-knob"><i id="theme-toggle-icon" class="fa-solid fa-moon text-[11px]"></i></span>
@@ -1809,7 +1809,7 @@
                                 <i class="fa-solid fa-eye" id="bal-toggle-icon" style="font-size:13px"></i>
                             </button>
                         </p>
-                        <h3 class="text-4xl font-bold text-white mb-2" id="total-net-worth">฿ 0.00</h3>
+                        <h3 class="text-4xl font-bold text-white mb-2" id="total-net-worth">0.00</h3>
                         <div class="flex items-center gap-2">
                             <span id="total-return-badge" class="px-2 py-0.5 rounded text-xs font-bold bg-green-500/10 text-green-400">+0.00%</span>
                             <span class="text-slate-500 text-xs">YTD Growth</span>
@@ -1902,22 +1902,22 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                     <div class="bg-card rounded-xl p-5 border border-slate-700 border-t-4 border-t-stock">
                         <div class="flex justify-between items-center mb-3"><span class="text-slate-300 font-semibold">Stocks</span><span id="stock-ytd" class="text-xs text-stock font-bold">-</span></div>
-                        <h4 class="text-xl font-bold text-white mb-4 cursor-pointer hover:text-stock transition-colors" id="stock-bal" onclick="openDrillDown('stocks')" title="Click for details">฿ 0.00</h4>
+                        <h4 class="text-xl font-bold text-white mb-4 cursor-pointer hover:text-stock transition-colors" id="stock-bal" onclick="openDrillDown('stocks')" title="Click for details">0.00</h4>
                         <div class="asset-stat-grid text-center" id="s-stats"></div>
                     </div>
                     <div class="bg-card rounded-xl p-5 border border-slate-700 border-t-4 border-t-bond">
                         <div class="flex justify-between items-center mb-3"><span class="text-slate-300 font-semibold">Bonds</span><span id="bond-ytd" class="text-xs text-bond font-bold">-</span></div>
-                        <h4 class="text-xl font-bold text-white mb-4 cursor-pointer hover:text-bond transition-colors" id="bond-bal" onclick="openDrillDown('bonds')" title="Click for details">฿ 0.00</h4>
+                        <h4 class="text-xl font-bold text-white mb-4 cursor-pointer hover:text-bond transition-colors" id="bond-bal" onclick="openDrillDown('bonds')" title="Click for details">0.00</h4>
                         <div class="asset-stat-grid text-center" id="b-stats"></div>
                     </div>
                     <div class="bg-card rounded-xl p-5 border border-slate-700 border-t-4 border-t-crypto">
                         <div class="flex justify-between items-center mb-3"><span class="text-slate-300 font-semibold">Crypto</span><span id="crypto-ytd" class="text-xs text-crypto font-bold">-</span></div>
-                        <h4 class="text-xl font-bold text-white mb-4 cursor-pointer hover:text-crypto transition-colors" id="crypto-bal" onclick="openDrillDown('crypto')" title="Click for details">฿ 0.00</h4>
+                        <h4 class="text-xl font-bold text-white mb-4 cursor-pointer hover:text-crypto transition-colors" id="crypto-bal" onclick="openDrillDown('crypto')" title="Click for details">0.00</h4>
                         <div class="asset-stat-grid text-center" id="c-stats"></div>
                     </div>
                     <div class="bg-card rounded-xl p-5 border border-slate-700 border-t-4 border-t-gold">
                         <div class="flex justify-between items-center mb-3"><span class="text-slate-300 font-semibold">Gold</span><span id="gold-ytd" class="text-xs text-gold font-bold">-</span></div>
-                        <h4 class="text-xl font-bold text-white mb-4 cursor-pointer hover:text-gold transition-colors" id="gold-bal" onclick="openDrillDown('gold')" title="Click for details">฿ 0.00</h4>
+                        <h4 class="text-xl font-bold text-white mb-4 cursor-pointer hover:text-gold transition-colors" id="gold-bal" onclick="openDrillDown('gold')" title="Click for details">0.00</h4>
                         <div class="asset-stat-grid text-center" id="g-stats"></div>
                     </div>
                 </div>
@@ -2054,14 +2054,14 @@
                     </div>
 
                     <div class="sat-stats-grid">
-                        <div class="sat-stat-card"><span class="sat-stat-label">Total Value</span><strong id="sat-total-value" class="sat-stat-value">฿0</strong><span id="sat-total-value-meta" class="sat-stat-meta">Cash + open positions</span></div>
-                        <div class="sat-stat-card"><span class="sat-stat-label">Total P/L</span><strong id="sat-total-pl" class="sat-stat-value">฿0</strong><span id="sat-total-pl-meta" class="sat-stat-meta">Realized + unrealized</span></div>
-                        <div class="sat-stat-card"><span class="sat-stat-label">Unrealized P/L</span><strong id="sat-unrealized-pl" class="sat-stat-value">฿0</strong><span id="sat-unrealized-pct" class="sat-stat-meta">0.0%</span></div>
-                        <div class="sat-stat-card"><span class="sat-stat-label">Realized P/L</span><strong id="sat-realized-pl" class="sat-stat-value">฿0</strong><span id="sat-realized-meta" class="sat-stat-meta">Closed positions</span></div>
-                        <div class="sat-stat-card"><span class="sat-stat-label">Cash</span><strong id="sat-cash" class="sat-stat-value">฿0</strong><span class="sat-stat-meta">From trade cash flow</span></div>
+                        <div class="sat-stat-card"><span class="sat-stat-label">Total Value</span><strong id="sat-total-value" class="sat-stat-value">0</strong><span id="sat-total-value-meta" class="sat-stat-meta">Cash + open positions</span></div>
+                        <div class="sat-stat-card"><span class="sat-stat-label">Total P/L</span><strong id="sat-total-pl" class="sat-stat-value">0</strong><span id="sat-total-pl-meta" class="sat-stat-meta">Realized + unrealized</span></div>
+                        <div class="sat-stat-card"><span class="sat-stat-label">Unrealized P/L</span><strong id="sat-unrealized-pl" class="sat-stat-value">0</strong><span id="sat-unrealized-pct" class="sat-stat-meta">0.0%</span></div>
+                        <div class="sat-stat-card"><span class="sat-stat-label">Realized P/L</span><strong id="sat-realized-pl" class="sat-stat-value">0</strong><span id="sat-realized-meta" class="sat-stat-meta">Closed positions</span></div>
+                        <div class="sat-stat-card"><span class="sat-stat-label">Cash</span><strong id="sat-cash" class="sat-stat-value">0</strong><span class="sat-stat-meta">From trade cash flow</span></div>
                         <div class="sat-stat-card"><span class="sat-stat-label">Open Positions</span><strong id="sat-open-count" class="sat-stat-value">0</strong><span id="sat-hold-days" class="sat-stat-meta">No active positions</span></div>
                         <div class="sat-stat-card"><span class="sat-stat-label">Win Rate</span><strong id="sat-win-rate" class="sat-stat-value">—</strong><span id="sat-closed-count" class="sat-stat-meta">0 closed positions</span></div>
-                        <div class="sat-stat-card"><span class="sat-stat-label">Net Deposited</span><strong id="sat-net-deposited" class="sat-stat-value">฿0</strong><span id="sat-trade-count" class="sat-stat-meta">0 trade records</span></div>
+                        <div class="sat-stat-card"><span class="sat-stat-label">Net Deposited</span><strong id="sat-net-deposited" class="sat-stat-value">0</strong><span id="sat-trade-count" class="sat-stat-meta">0 trade records</span></div>
                     </div>
 
                     <section class="sat-panel sat-performance-panel">
@@ -2246,7 +2246,7 @@
                             <div class="cf-monthly-hero mb-3">
                                 <div>
                                     <div class="cf-monthly-stat-label">You can save this month</div>
-                                    <div id="cf-monthly-save" class="cf-monthly-hero-value">฿0</div>
+                                    <div id="cf-monthly-save" class="cf-monthly-hero-value">0</div>
                                 </div>
                                 <div id="cf-monthly-verdict" class="cf-monthly-hero-verdict"></div>
                             </div>
@@ -2257,7 +2257,7 @@
                             <div id="cf-cat-rows" class="cf-cat-rows"></div>
                             <div class="cf-expense-total">
                                 <span class="cf-label cf-expense-total-label">Monthly expenses</span>
-                                <span id="cf-expense-total" class="cf-expense-total-value">฿0</span>
+                                <span id="cf-expense-total" class="cf-expense-total-value">0</span>
                             </div>
                         </section>
 
@@ -2273,9 +2273,9 @@
                             <div class="cf-table-wrap">
                                 <table class="cf-mini-table cf-invest-table">
                                     <colgroup><col style="width:14%"><col style="width:43%"><col style="width:43%"></colgroup>
-                                    <thead><tr><th>Year</th><th class="num">Return (฿)</th><th class="num">Return (%)</th></tr></thead>
+                                    <thead><tr><th>Year</th><th class="num">Return</th><th class="num">Return (%)</th></tr></thead>
                                     <tbody id="cf-invest-tbody"></tbody>
-                                    <tfoot><tr><td>Total</td><td class="num" id="cf-invest-total">฿0</td><td class="num"></td></tr></tfoot>
+                                    <tfoot><tr><td>Total</td><td class="num" id="cf-invest-total">0</td><td class="num"></td></tr></tfoot>
                                 </table>
                             </div>
                         </section>
@@ -2292,7 +2292,7 @@
                             <div class="cf-table-wrap">
                                 <table class="cf-mini-table">
                                     <colgroup><col style="width:16%"><col style="width:14%"><col style="width:44%"><col style="width:20%"><col style="width:6%"></colgroup>
-                                    <thead><tr><th>Policy #</th><th class="num">Amount (฿)</th><th>Description</th><th>Due/Paid</th><th></th></tr></thead>
+                                    <thead><tr><th>Policy #</th><th class="num">Amount</th><th>Description</th><th>Due/Paid</th><th></th></tr></thead>
                                     <tbody id="cf-insurance-tbody"></tbody>
                                 </table>
                             </div>
@@ -2315,7 +2315,7 @@
                             <div class="cf-table-wrap">
                                 <table class="cf-mini-table">
                                     <colgroup><col style="width:9%"><col style="width:21%"><col style="width:13%"><col style="width:13%"><col style="width:14%"><col style="width:9%"><col style="width:15%"><col style="width:6%"></colgroup>
-                                    <thead><tr><th>Type</th><th>Fund</th><th>Start</th><th>End</th><th class="num">Amount (฿)</th><th class="num">Unit</th><th>Platform</th><th></th></tr></thead>
+                                    <thead><tr><th>Type</th><th>Fund</th><th>Start</th><th>End</th><th class="num">Amount</th><th class="num">Unit</th><th>Platform</th><th></th></tr></thead>
                                     <tbody id="cf-taxfund-tbody"></tbody>
                                 </table>
                             </div>
@@ -2379,7 +2379,7 @@
                         </div>
                         <div class="cf-table-wrap">
                             <table class="fm-table">
-                                <thead><tr><th style="width:36px" title="Check to include this balance in Estimate by account">Est</th><th>Account</th><th>Bank</th><th>Account No.</th><th>Money of</th><th>Description</th><th>Interest term</th><th class="num">Amount (฿)</th><th class="num">Rate</th><th class="num">Interest (฿)</th></tr></thead>
+                                <thead><tr><th style="width:36px" title="Check to include this balance in Estimate by account">Est</th><th>Account</th><th>Bank</th><th>Account No.</th><th>Money of</th><th>Description</th><th>Interest term</th><th class="num">Amount</th><th class="num">Rate</th><th class="num">Interest</th></tr></thead>
                                 <tbody id="fm-table-body"></tbody>
                                 <tfoot id="fm-table-foot"></tfoot>
                             </table>
@@ -2398,9 +2398,9 @@
                         <div class="cf-table-wrap">
                             <table class="cf-mini-table fm-moves">
                                 <colgroup><col style="width:12%"><col style="width:9%"><col style="width:9%"><col style="width:13%"><col style="width:9%"><col style="width:13%"><col style="width:12%"><col style="width:18%"><col style="width:5%"></colgroup>
-                                <thead><tr><th>Date</th><th>Money of</th><th>From</th><th>From bank</th><th>To</th><th>To bank</th><th class="num">Amount (฿)</th><th>Note</th><th></th></tr></thead>
+                                <thead><tr><th>Date</th><th>Money of</th><th>From</th><th>From bank</th><th>To</th><th>To bank</th><th class="num">Amount</th><th>Note</th><th></th></tr></thead>
                                 <tbody id="fm-moves-tbody"></tbody>
-                                <tfoot><tr><td colspan="6">Total moved</td><td class="num" id="fm-moves-total">฿0</td><td colspan="2"></td></tr></tfoot>
+                                <tfoot><tr><td colspan="6">Total moved</td><td class="num" id="fm-moves-total">0</td><td colspan="2"></td></tr></tfoot>
                             </table>
                         </div>
                         <div id="fm-moves-empty" class="cf-empty">No movements yet — click Add movement.</div>
@@ -2414,7 +2414,7 @@
                                 <h4 class="cf-title">Interest tracking</h4>
                             </div>
                             <div class="cf-actions">
-                                <label class="cf-subtle">Limit ฿ <input id="fm-int-limit" class="cf-mini-input" style="width:100px;display:inline-block;text-align:right" type="text" inputmode="decimal" oninput="cfFormatAmount(this); fmSetLimit(this)"></label>
+                                <label class="cf-subtle">Limit <input id="fm-int-limit" class="cf-mini-input" style="width:100px;display:inline-block;text-align:right" type="text" inputmode="decimal" oninput="cfFormatAmount(this); fmSetLimit(this)"></label>
                             </div>
                         </div>
                         <div class="cf-stats" id="fm-int-stats"></div>
@@ -2431,9 +2431,9 @@
                                 <div class="cf-table-wrap">
                                     <table class="cf-mini-table">
                                         <colgroup><col style="width:24%"><col style="width:22%"><col style="width:13%"><col style="width:11%"><col style="width:8%"><col style="width:17%"><col style="width:5%"></colgroup>
-                                        <thead><tr><th>Bank</th><th class="num">Balance</th><th class="num">Rate %</th><th class="num">Months</th><th>On</th><th class="num">Est. (฿)</th><th></th></tr></thead>
+                                        <thead><tr><th>Bank</th><th class="num">Balance</th><th class="num">Rate %</th><th class="num">Months</th><th>On</th><th class="num">Est.</th><th></th></tr></thead>
                                         <tbody id="fm-est-tbody"></tbody>
-                                        <tfoot><tr><td colspan="5">Total estimated</td><td class="num" id="fm-est-total">฿0</td><td></td></tr></tfoot>
+                                        <tfoot><tr><td colspan="5">Total estimated</td><td class="num" id="fm-est-total">0</td><td></td></tr></tfoot>
                                     </table>
                                 </div>
                             </div>
@@ -2445,9 +2445,9 @@
                                 <div class="cf-table-wrap">
                                     <table class="cf-mini-table">
                                         <colgroup><col style="width:9%"><col style="width:22%"><col style="width:20%"><col style="width:20%"><col style="width:24%"><col style="width:5%"></colgroup>
-                                        <thead><tr><th>Got</th><th>Date</th><th>Bank</th><th class="num">Amount (฿)</th><th>Note</th><th></th></tr></thead>
+                                        <thead><tr><th>Got</th><th>Date</th><th>Bank</th><th class="num">Amount</th><th>Note</th><th></th></tr></thead>
                                         <tbody id="fm-log-tbody"></tbody>
-                                        <tfoot><tr><td colspan="3">Received (ticked)</td><td class="num" id="fm-log-total">฿0</td><td colspan="2"></td></tr></tfoot>
+                                        <tfoot><tr><td colspan="3">Received (ticked)</td><td class="num" id="fm-log-total">0</td><td colspan="2"></td></tr></tfoot>
                                     </table>
                                 </div>
                             </div>
@@ -2483,7 +2483,7 @@
                         <div class="structure-side-left space-y-3">
                             <div class="structure-stat">
                                 <div class="structure-stat-label">Total Portfolio</div>
-                                <div id="structure-total" class="structure-stat-value text-white">฿0</div>
+                                <div id="structure-total" class="structure-stat-value text-white">0</div>
                                 <div id="structure-coverage" class="structure-coverage">Layer coverage —</div>
                             </div>
                             <div class="structure-stat">
@@ -3244,14 +3244,14 @@
         const d = isThousand ? 2 : unitDigits;
         return n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
     }
-    const fmt = (v) => '฿' + fmtThbAmount(v, 2);
+    const fmt = (v) => fmtThbAmount(v, 2);
     function fmtCompactTHB(v) {
         const sign = v >= 0 ? '+' : '-';
         const abs = Math.abs(v || 0);
-        if (amountUnitMode === 'thousand') return `${sign}฿${fmtThbAmount(abs)}`;
-        if (abs >= 1000000) return `${sign}฿${(abs / 1000000).toFixed(abs >= 10000000 ? 0 : 1)}M`;
-        if (abs >= 1000) return `${sign}฿${(abs / 1000).toFixed(abs >= 100000 ? 0 : 1)}K`;
-        return `${sign}฿${abs.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+        if (amountUnitMode === 'thousand') return `${sign}${fmtThbAmount(abs)}`;
+        if (abs >= 1000000) return `${sign}${(abs / 1000000).toFixed(abs >= 10000000 ? 0 : 1)}M`;
+        if (abs >= 1000) return `${sign}${(abs / 1000).toFixed(abs >= 100000 ? 0 : 1)}K`;
+        return `${sign}${abs.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
     }
     const getActiveRate = () => { const periods = activePeriods(); for (let i = periods.length - 1; i >= 0; i--) { const r = parseFloat(state.rates[periods[i]]); if (r && r > 0) return r; } return parseFloat(state.rates.beginning) || 0; };
 
@@ -3280,7 +3280,7 @@
 
     function satMoney(value, currency='THB', digits=0) {
         const n = satNumber(value);
-        const symbol = currency === 'USD' ? '$' : '฿';
+        const symbol = currency === 'USD' ? '$' : '';
         return (n < 0 ? '-' : '') + symbol + Math.abs(n).toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits });
     }
 
@@ -4644,7 +4644,7 @@
     function satFxPreviewText(fx) {
         if (!fx) return 'Select date and currency';
         if (fx.rate === 1 && fx.source === 'Native THB') return 'THB transaction · no conversion required';
-        return `1 USD = ฿${fx.rate.toFixed(4)} · ${fx.rateDate} · ${fx.source}${fx.fallback ? ' (fallback)' : ''}`;
+        return `1 USD = ${fx.rate.toFixed(4)} · ${fx.rateDate} · ${fx.source}${fx.fallback ? ' (fallback)' : ''}`;
     }
 
     async function satUpdateTradeFxPreview() {
@@ -5020,7 +5020,7 @@
 
     function cfMoney(value, digits=0) {
         const n = satNumber(value);
-        return (n < 0 ? '-' : '') + '฿' + Math.abs(n).toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+        return (n < 0 ? '-' : '') + Math.abs(n).toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits });
     }
 
     // Live thousand separators while typing (10000 -> 10,000), cursor preserved.
@@ -5614,7 +5614,7 @@
 
     function fmUid(p) { return `${p}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`; }
     function fmMoney(v, d = 0) {
-        if (typeof balancesHidden !== 'undefined' && balancesHidden) return '฿••••';
+        if (typeof balancesHidden !== 'undefined' && balancesHidden) return '••••';
         return satMoney(v, 'THB', d);
     }
     function fmNorm(s) { return String(s || '').replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim().toLowerCase(); }
@@ -6980,8 +6980,8 @@
         const statusText = document.getElementById('goal-status-text'); statusText.innerText = goalPct >= 100 ? "Goal Reached!" : "In Progress"; statusText.className = `text-[10px] uppercase tracking-tighter ${goalPct >= 100 ? 'text-green-400' : 'text-slate-500'}`;
         const badge = document.getElementById('goal-feasibility-badge'); const text = document.getElementById('goal-suggestion-text');
         if (totalRemainingMonths <= 0) { badge.innerText = "Time's Up"; badge.className = "mt-2 px-2 py-0.5 rounded text-[10px] font-bold bg-slate-500/10 text-slate-400"; text.innerHTML = `Target year reached.`; }
-        else if (isAchievable) { badge.innerText = "Achievable"; badge.className = "mt-2 px-2 py-0.5 rounded text-[10px] font-bold bg-green-500/10 text-green-400"; text.innerHTML = `Projected total: <span class="text-white font-medium">฿${futureValue.toLocaleString(undefined, {maximumFractionDigits:0})}</span>. You are on track!`; }
-        else { badge.innerText = "Needs Adjustment"; badge.className = "mt-2 px-2 py-0.5 rounded text-[10px] font-bold bg-red-500/10 text-red-400"; const diff = goalAmt - futureValue; text.innerHTML = `Projected: <span class="text-white font-medium">฿${futureValue.toLocaleString(undefined, {maximumFractionDigits:0})}</span> (Short by ฿${diff.toLocaleString(undefined, {maximumFractionDigits:0})})<br><span class="text-[10px] text-blue-400 mt-1 inline-block">Suggestion: Increase monthly to <span class="font-bold">฿${requiredMonthly.toLocaleString(undefined, {maximumFractionDigits:0})}</span></span>`; }
+        else if (isAchievable) { badge.innerText = "Achievable"; badge.className = "mt-2 px-2 py-0.5 rounded text-[10px] font-bold bg-green-500/10 text-green-400"; text.innerHTML = `Projected total: <span class="text-white font-medium">${futureValue.toLocaleString(undefined, {maximumFractionDigits:0})}</span>. You are on track!`; }
+        else { badge.innerText = "Needs Adjustment"; badge.className = "mt-2 px-2 py-0.5 rounded text-[10px] font-bold bg-red-500/10 text-red-400"; const diff = goalAmt - futureValue; text.innerHTML = `Projected: <span class="text-white font-medium">${futureValue.toLocaleString(undefined, {maximumFractionDigits:0})}</span> (Short by ${diff.toLocaleString(undefined, {maximumFractionDigits:0})})<br><span class="text-[10px] text-blue-400 mt-1 inline-block">Suggestion: Increase monthly to <span class="font-bold">${requiredMonthly.toLocaleString(undefined, {maximumFractionDigits:0})}</span></span>`; }
         const beEl = document.getElementById('goal-breakeven-display');
         if (beEl && goalAmt > 0 && totalRemainingMonths > 0) { if (projectWithTiers(currentBal, tiers, goalYear, 0) >= goalAmt) { beEl.innerHTML = '<span style="color:#34D399;">0.0%</span>'; } else if (projectWithTiers(currentBal, tiers, goalYear, 100) < goalAmt) { beEl.innerHTML = '<span style="color:#F87171;">&gt;100%</span>'; } else { let lo = 0, hi = 100; for (let i = 0; i < 40; i++) { const mid = (lo + hi) / 2; projectWithTiers(currentBal, tiers, goalYear, mid) >= goalAmt ? hi = mid : lo = mid; } const be = ((lo + hi) / 2); const beColor = be <= annualReturn ? '#34D399' : '#F87171'; beEl.innerHTML = `<span style="color:${beColor};font-weight:700;">${be.toFixed(1)}%</span>`; } } else if (beEl) { beEl.innerHTML = '—'; }
         goalSyncSatToggleBtn();
@@ -6989,7 +6989,7 @@
         if (satNote) {
             if (goalExcludeSatellite && satValue > 0) {
                 satNote.classList.remove('hidden');
-                satNote.innerHTML = `Core only — excluding Satellite Port <span class="font-bold">฿${satValue.toLocaleString(undefined,{maximumFractionDigits:0})}</span> from current balance`;
+                satNote.innerHTML = `Core only — excluding Satellite Port <span class="font-bold">${satValue.toLocaleString(undefined,{maximumFractionDigits:0})}</span> from current balance`;
             } else {
                 satNote.classList.add('hidden');
             }
@@ -7007,7 +7007,7 @@
         const theme = chartTheme();
         const datasets = [ { label: 'Required Monthly', data: dataPoints, borderColor: '#3B82F6', backgroundColor: 'rgba(59,130,246,0.1)', fill: true, tension: 0.4, pointRadius: 2, pointHitRadius: 10, hoverRadius: 5, yAxisID: 'y' }, { label: 'Your Plan', data: [{x: userReturn, y: avgMonthly}], backgroundColor: '#F59E0B', borderColor: theme.pointBorder, pointRadius: 6, hoverRadius: 8, type: 'scatter', yAxisID: 'y' } ];
         if (projPoints.length > 0) { datasets.push({ label: 'Projected Value', data: projPoints, borderColor: '#10B981', backgroundColor: 'rgba(16,185,129,0.05)', fill: false, tension: 0.4, pointRadius: 1, pointHitRadius: 8, hoverRadius: 4, yAxisID: 'y2', borderDash: [4,3] }); }
-        window.goalChartInstance = new Chart(ctx.getContext('2d'), { type: 'line', data: { datasets }, options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, scales: { x: { type: 'linear', title: { display: true, text: 'Expected Return (%)', color: theme.axis, font: {size: 9} }, ticks: { color: theme.axis, font: {size: 9}, stepSize: 1 }, grid: { color: theme.grid } }, y: { position: 'left', ticks: { color: theme.axis, font: {size: 9}, callback: v => (v/1000).toFixed(0) + 'k' }, grid: { color: theme.grid } }, y2: { position: 'right', grid: { drawOnChartArea: false }, ticks: { color: theme.axis, font: {size: 9}, callback: v => v >= 1000000 ? (v/1000000).toFixed(1)+'M' : (v/1000).toFixed(0)+'k' } } }, plugins: { legend: { display: false }, datalabels: { display: false }, tooltip: { enabled: true, position: 'nearest', callbacks: { title: (items) => `Expected Return: ${items[0].parsed.x}%`, label: (item) => `${item.dataset.label}: ฿${item.parsed.y.toLocaleString(undefined,{maximumFractionDigits:0})}` } } } } });
+        window.goalChartInstance = new Chart(ctx.getContext('2d'), { type: 'line', data: { datasets }, options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, scales: { x: { type: 'linear', title: { display: true, text: 'Expected Return (%)', color: theme.axis, font: {size: 9} }, ticks: { color: theme.axis, font: {size: 9}, stepSize: 1 }, grid: { color: theme.grid } }, y: { position: 'left', ticks: { color: theme.axis, font: {size: 9}, callback: v => (v/1000).toFixed(0) + 'k' }, grid: { color: theme.grid } }, y2: { position: 'right', grid: { drawOnChartArea: false }, ticks: { color: theme.axis, font: {size: 9}, callback: v => v >= 1000000 ? (v/1000000).toFixed(1)+'M' : (v/1000).toFixed(0)+'k' } } }, plugins: { legend: { display: false }, datalabels: { display: false }, tooltip: { enabled: true, position: 'nearest', callbacks: { title: (items) => `Expected Return: ${items[0].parsed.x}%`, label: (item) => `${item.dataset.label}: ${item.parsed.y.toLocaleString(undefined,{maximumFractionDigits:0})}` } } } } });
     }
 
     function getGoalTiers() { const tiers = []; document.querySelectorAll('.goal-tier-row').forEach(row => { const yr = parseInt(row.querySelector('.tier-year').value); const amt = getRawValue(row.querySelector('.tier-amount').value); if (!isNaN(yr) && amt > 0) tiers.push({ year: yr, amount: amt }); }); tiers.sort((a, b) => a.year - b.year); return tiers.length > 0 ? tiers : [{ year: new Date().getFullYear(), amount: 0 }]; }
@@ -7166,8 +7166,8 @@
     }
 
     function structureFormatAmount(value) {
-        if (typeof balancesHidden !== 'undefined' && balancesHidden) return '฿ ••••••';
-        return `฿${fmtThbAmount(value, 0)}`;
+        if (typeof balancesHidden !== 'undefined' && balancesHidden) return ' ••••••';
+        return `${fmtThbAmount(value, 0)}`;
     }
 
     function getStructureRowInputs() {
@@ -7409,7 +7409,7 @@
             const labelY = layer.yTop + Math.max(18, layer.h*.46);
             const labelX = cx + Math.min(90, layer.w || 0);
             const pctText = `${(layer.pct*100).toFixed(1)}%`;
-            const amountText = structureFormatAmount(amounts[layer.key]).replace('฿','฿');
+            const amountText = structureFormatAmount(amounts[layer.key]);
             parts.push(`<g class="structure-3d-label">
                 <text x="${cx}" y="${labelY-5}" text-anchor="middle" class="structure-layer-title">${layer.label}</text>
                 <text x="${cx}" y="${labelY+14}" text-anchor="middle" class="structure-layer-sub">${pctText} · ${amountText}</text>
@@ -7491,7 +7491,7 @@
         html += '<th style="padding:4px 6px;text-align:left;color:#64748b;background:#0F172A;position:sticky;left:0;z-index:2;">THB ↓ \\ Return →</th>';
         returnSteps.forEach(r => { const isCurR = Math.abs(r - currentReturn) < 0.01; html += '<th style="padding:4px 6px;text-align:center;color:' + (isCurR?'#A78BFA':'#94A3B8') + ';background:#0F172A;white-space:nowrap;' + (isCurR?'border-bottom:2px solid #A78BFA;':'') + '">' + r + '%</th>'; });
         html += '</tr></thead><tbody>';
-        monthlySteps.forEach(m => { const isCurM = Math.abs(m - currentMonthly) < 1; html += '<tr><td style="padding:4px 6px;color:' + (isCurM?'#34D399':'#94A3B8') + ';background:#0F172A;position:sticky;left:0;font-weight:' + (isCurM?'bold':'normal') + ';white-space:nowrap;' + (isCurM?'border-right:2px solid #34D399;':'') + '">' + fmtK(m) + '</td>'; returnSteps.forEach(r => { const projected = projectPortfolioValue(currentBal, m, r, months); const pct = goalAmt > 0 ? projected / goalAmt : 0; const isCurCell = isCurM && Math.abs(r - currentReturn) < 0.01; let bg, textColor; if (pct >= 1) { const over = Math.min((pct-1)*2,1); bg = 'rgba(16,' + Math.round(80+95*over) + ',90,0.55)'; textColor = '#6EE7B7'; } else if (pct >= 0.7) { bg = 'rgba(245,158,11,0.25)'; textColor = '#FCD34D'; } else { bg = 'rgba(239,68,68,0.20)'; textColor = '#FCA5A5'; } const border = isCurCell ? '2px solid #FACC15' : '1px solid rgba(51,65,85,0.4)'; html += '<td style="padding:5px 6px;text-align:center;background:' + bg + ';color:' + textColor + ';border:' + border + ';font-weight:' + (isCurCell?'bold':'normal') + ';white-space:nowrap;" title="' + fmtK(m) + ' ฿/mo ' + r + '% ' + fmt(projected) + ' (' + (pct*100).toFixed(1) + '%)' + '">' + fmtK(projected) + (isCurCell?' ★':'') + '</td>'; }); html += '</tr>'; });
+        monthlySteps.forEach(m => { const isCurM = Math.abs(m - currentMonthly) < 1; html += '<tr><td style="padding:4px 6px;color:' + (isCurM?'#34D399':'#94A3B8') + ';background:#0F172A;position:sticky;left:0;font-weight:' + (isCurM?'bold':'normal') + ';white-space:nowrap;' + (isCurM?'border-right:2px solid #34D399;':'') + '">' + fmtK(m) + '</td>'; returnSteps.forEach(r => { const projected = projectPortfolioValue(currentBal, m, r, months); const pct = goalAmt > 0 ? projected / goalAmt : 0; const isCurCell = isCurM && Math.abs(r - currentReturn) < 0.01; let bg, textColor; if (pct >= 1) { const over = Math.min((pct-1)*2,1); bg = 'rgba(16,' + Math.round(80+95*over) + ',90,0.55)'; textColor = '#6EE7B7'; } else if (pct >= 0.7) { bg = 'rgba(245,158,11,0.25)'; textColor = '#FCD34D'; } else { bg = 'rgba(239,68,68,0.20)'; textColor = '#FCA5A5'; } const border = isCurCell ? '2px solid #FACC15' : '1px solid rgba(51,65,85,0.4)'; html += '<td style="padding:5px 6px;text-align:center;background:' + bg + ';color:' + textColor + ';border:' + border + ';font-weight:' + (isCurCell?'bold':'normal') + ';white-space:nowrap;" title="' + fmtK(m) + ' /mo ' + r + '% ' + fmt(projected) + ' (' + (pct*100).toFixed(1) + '%)' + '">' + fmtK(projected) + (isCurCell?' ★':'') + '</td>'; }); html += '</tr>'; });
         html += '</tbody></table>';
         document.getElementById('goal-heatmap-container').innerHTML = html;
     }
@@ -9264,7 +9264,7 @@ onkeypress="if(event.key==='Enter'){this.blur()}" />`;
         if (!balancesHidden) return;
         BALANCE_IDS.forEach(id => {
             const el = document.getElementById(id);
-            if (el) el.innerText = id === 'hb-total' ? '฿ ••••••' : '฿ ••••••';
+            if (el) el.innerText = id === 'hb-total' ? ' ••••••' : ' ••••••';
         });
         // Re-render quarterly table so fmtQ picks up balancesHidden=true
         if (typeof renderQuarterlyTable === 'function') renderQuarterlyTable();
@@ -9668,7 +9668,7 @@ onkeypress="if(event.key==='Enter'){this.blur()}" />`;
         if (bothBtn) bothBtn.classList.toggle('is-active', !hbExcludeSatellite);
     }
     // Amount formatter — masks when balances are hidden (used across all hb* render functions)
-    const fmtAmt = (v) => (typeof balancesHidden !== 'undefined' && balancesHidden) ? '฿ ••••••' : `฿${fmtThbAmount(v, 0)}`;
+    const fmtAmt = (v) => (typeof balancesHidden !== 'undefined' && balancesHidden) ? ' ••••••' : `${fmtThbAmount(v, 0)}`;
 
     function hbSetView(view, event) {
         if (event) event.stopPropagation();
@@ -9804,8 +9804,8 @@ onkeypress="if(event.key==='Enter'){this.blur()}" />`;
                             callbacks: {
                                 label: (c) => {
                                     const pct = total > 0 ? (c.raw / total * 100).toFixed(1) : '0.0';
-                                    if (balancesHidden) return ` ${c.label}: ฿ •••••• (${pct}%)`;
-                                    return ` ${c.label}: ฿${fmtThbAmount(c.raw, 0)} (${pct}%)`;
+                                    if (balancesHidden) return ` ${c.label}:  •••••• (${pct}%)`;
+                                    return ` ${c.label}: ${fmtThbAmount(c.raw, 0)} (${pct}%)`;
                                 }
                             },
                             backgroundColor: 'rgba(15,23,42,0.95)',
@@ -9952,7 +9952,7 @@ onkeypress="if(event.key==='Enter'){this.blur()}" />`;
         }
         const filteredTotal = visIndexed.reduce((s,o)=>s+o.r.amount,0) + (showUntracked?untracked:0);
         if (hintEl)  hintEl.textContent  = filterActive ? `${hbThemeFilter.size} theme${hbThemeFilter.size>1?'s':''} selected — tap ticker to expand platforms` : 'Tap ticker to expand platforms';
-        if (totalEl) totalEl.textContent = balancesHidden ? '฿ ••••••' : (filterActive ? `Filtered: ฿${fmtThbAmount(filteredTotal, 0)}` : `Total: ฿${fmtThbAmount(assetBal, 0)}`);
+        if (totalEl) totalEl.textContent = balancesHidden ? ' ••••••' : (filterActive ? `Filtered: ${fmtThbAmount(filteredTotal, 0)}` : `Total: ${fmtThbAmount(assetBal, 0)}`);
     }
 
     function hbRenderSegmentView(mergedRows, assetBal, color, asset, quarter, hintEl, totalEl) {
@@ -9994,7 +9994,7 @@ onkeypress="if(event.key==='Enter'){this.blur()}" />`;
                 listEl.appendChild(el);
             });
             if (hintEl)  hintEl.textContent  = hbSegmentDrill;
-            if (totalEl) totalEl.textContent = balancesHidden ? '฿ ••••••' : `฿${fmtThbAmount(segTotal, 0)}`;
+            if (totalEl) totalEl.textContent = balancesHidden ? ' ••••••' : `${fmtThbAmount(segTotal, 0)}`;
             return;
         }
 
@@ -10043,7 +10043,7 @@ onkeypress="if(event.key==='Enter'){this.blur()}" />`;
                 const chip = document.createElement('button');
                 chip.type = 'button';
                 chip.className = 'hb-legend-item';
-                chip.title = `${s.theme} — ${balancesHidden ? '฿ ......' : fmtAmt(s.amount)} (${pct.toFixed(1)}%) · ${label}
+                chip.title = `${s.theme} — ${balancesHidden ? ' ......' : fmtAmt(s.amount)} (${pct.toFixed(1)}%) · ${label}
 Click to see tickers`;
                 chip.style.cssText = 'background:rgba(15,23,42,.5);border:1px solid #334155;border-radius:8px;padding:6px 12px;cursor:pointer;transition:background .15s,border-color .15s';
                 chip.onmouseenter = () => { chip.style.background='#1E293B'; chip.style.borderColor=colorByTheme.get(s.theme); };
@@ -10064,7 +10064,7 @@ Click to see tickers`;
         }
         const filteredTotal = visSegments.reduce((s,x)=>s+x.amount,0) + (showUntracked?untracked:0);
         if (hintEl)  hintEl.textContent  = 'Hover for balance · Click slice or chip to see tickers';
-        if (totalEl) totalEl.textContent = balancesHidden ? '฿ ......' : `Total: ฿${fmtThbAmount(assetBal, 0)}`;
+        if (totalEl) totalEl.textContent = balancesHidden ? ' ......' : `Total: ${fmtThbAmount(assetBal, 0)}`;
     }
 
     function hbRenderPlatformView(mergedRows, assetBal, color, asset, quarter, hintEl, totalEl) {
@@ -10169,7 +10169,7 @@ Click to see tickers`;
                 const chip = document.createElement('button');
                 chip.type = 'button';
                 chip.className = 'hb-legend-item';
-                chip.title = `${p.platform} — ${balancesHidden ? '฿ ......' : fmtAmt(p.amount)} (${pct.toFixed(1)}%) · ${label}
+                chip.title = `${p.platform} — ${balancesHidden ? ' ......' : fmtAmt(p.amount)} (${pct.toFixed(1)}%) · ${label}
 Click to see tickers`;
                 chip.style.cssText = 'background:rgba(15,23,42,.5);border:1px solid #334155;border-radius:8px;padding:6px 12px;cursor:pointer;transition:background .15s,border-color .15s';
                 chip.onmouseenter = () => { chip.style.background='#1E293B'; chip.style.borderColor=colorByPlat.get(p.platform); };
@@ -10190,7 +10190,7 @@ Click to see tickers`;
         }
         const filteredTotal = visPlatforms.reduce((s,x)=>s+x.amount,0) + (showUntracked?untracked:0);
         if (hintEl)  hintEl.textContent  = 'Hover for balance · Click slice or chip to see tickers';
-        if (totalEl) totalEl.textContent = balancesHidden ? '฿ ......' : `Total: ฿${fmtThbAmount(assetBal, 0)}`;
+        if (totalEl) totalEl.textContent = balancesHidden ? ' ......' : `Total: ${fmtThbAmount(assetBal, 0)}`;
     }
 
     // Re-render breakdown after drill-down closes
@@ -10291,7 +10291,7 @@ Click to see tickers`;
         const allocPct = totalPort > 0 ? (qBal / totalPort * 100) : 0;
 
         document.getElementById('dd-summary').innerHTML = `
-            <div><div style="font-size:9px;color:#64748b;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px">Balance</div><div style="font-size:15px;font-weight:700;color:${color}">฿${qBal.toLocaleString('en-US',{maximumFractionDigits:0})}</div></div>
+            <div><div style="font-size:9px;color:#64748b;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px">Balance</div><div style="font-size:15px;font-weight:700;color:${color}">${qBal.toLocaleString('en-US',{maximumFractionDigits:0})}</div></div>
             <div><div style="font-size:9px;color:#64748b;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px">Allocation</div><div style="font-size:15px;font-weight:700;color:#F8FAFC">${allocPct.toFixed(1)}%</div></div>
             <div><div style="font-size:9px;color:#64748b;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px">Growth</div><div style="font-size:15px;font-weight:700;color:${qGrowth===null?'#64748b':qGrowth>=0?'#10B981':'#EF4444'}">${qGrowth===null?'—':(qGrowth>=0?'+':'')+qGrowth.toFixed(2)+'%'}</div></div>
             <div><div style="font-size:9px;color:#64748b;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px">Holdings</div><div style="font-size:15px;font-weight:700;color:#F8FAFC" id="dd-count">—</div></div>`;
@@ -10332,7 +10332,7 @@ Click to see tickers`;
             const prevAmt  = prevMap[row.name] ?? null;
             const movement = (prevAmt !== null && row.name && ddQuarter !== 'Beg') ? (row.amount||0) - prevAmt : null;
             const movColor = movement === null ? '' : movement >= 0 ? '#10B981' : '#EF4444';
-            const movStr   = movement === null ? '' : (movement >= 0 ? '+' : '') + '฿' + Math.abs(movement).toLocaleString('en-US',{maximumFractionDigits:0});
+            const movStr   = movement === null ? '' : (movement >= 0 ? '+' : '') + '' + Math.abs(movement).toLocaleString('en-US',{maximumFractionDigits:0});
 
             const rowEl = document.createElement('div');
             rowEl.style.cssText = 'background:#0F172A;border:1px solid #334155;border-radius:8px;padding:10px 10px 8px;transition:border-color .15s';
@@ -10379,14 +10379,14 @@ Click to see tickers`;
             const prevUntracked = prevBal > 0 ? prevBal - prevTotalAssigned : null;
             const utMov  = (prevUntracked !== null && ddQuarter !== 'Beg') ? untracked - prevUntracked : null;
             const utMovColor = utMov === null ? '#475569' : utMov >= 0 ? '#10B981' : '#EF4444';
-            const utMovStr   = utMov === null ? '—' : (utMov>=0?'+':'')+'฿'+Math.abs(utMov).toLocaleString('en-US',{maximumFractionDigits:0});
+            const utMovStr   = utMov === null ? '—' : (utMov>=0?'+':'')+''+Math.abs(utMov).toLocaleString('en-US',{maximumFractionDigits:0});
 
             const utEl = document.createElement('div');
             utEl.style.cssText = 'background:rgba(71,85,105,.08);border:1px dashed #334155;border-radius:8px;padding:10px 10px 8px;opacity:.8';
             utEl.innerHTML = `
                 <div style="display:grid;grid-template-columns:2fr 130px 90px 90px 52px;gap:6px;align-items:center;margin-bottom:6px">
                     <span style="font-size:12px;font-weight:600;color:#475569;font-style:italic">Untracked</span>
-                    <span style="text-align:right;font-size:12px;color:#475569">฿${untracked.toLocaleString('en-US',{maximumFractionDigits:0})}</span>
+                    <span style="text-align:right;font-size:12px;color:#475569">${untracked.toLocaleString('en-US',{maximumFractionDigits:0})}</span>
                     <span style="text-align:right;font-size:11px;color:#475569">${utPct.toFixed(1)}%</span>
                     <span style="text-align:right;font-size:11px;font-weight:600;color:${utMovColor}">${utMovStr}</span>
                     <span></span>
@@ -10406,10 +10406,10 @@ Click to see tickers`;
         document.getElementById('dd-total-row').innerHTML = `
             <span style="color:#64748b;font-size:11px">Assigned total</span>
             <span></span>
-            <span style="text-align:right">฿${totalAssigned.toLocaleString('en-US',{maximumFractionDigits:0})}</span>
+            <span style="text-align:right">${totalAssigned.toLocaleString('en-US',{maximumFractionDigits:0})}</span>
             <span style="text-align:right;color:${Math.abs(diff)<1?'#10B981':'#F59E0B'}">${totalPct.toFixed(1)}%</span>
             <span></span>
-            <span style="text-align:right;font-size:10px;color:${diff<-1?'#F87171':diff>1?'#F59E0B':'#10B981'}">${Math.abs(diff)<1?'✓':((diff>=0?'+':'-')+'฿'+Math.abs(diff).toLocaleString('en-US',{maximumFractionDigits:0}))}</span>`;
+            <span style="text-align:right;font-size:10px;color:${diff<-1?'#F87171':diff>1?'#F59E0B':'#10B981'}">${Math.abs(diff)<1?'✓':((diff>=0?'+':'-')+''+Math.abs(diff).toLocaleString('en-US',{maximumFractionDigits:0}))}</span>`;
     }
 
     function ddPrevPeriod(quarter) {
