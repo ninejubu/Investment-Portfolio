@@ -544,19 +544,73 @@ function satelliteWrite(data) {
 }
 
 // ============================================================
-//  Family's money — loan repayment tracking
-//  Lives in the "Family's money" tab itself, region M1:Q
-//  (the user's own layout): row 1 headers, row 2+ data.
-//  LeftAmount = principal - inBank - toMom (computed, written
-//  to column Q). The main deposit table (A-I) and everything
-//  outside M-Q is never touched.
+//  Family's money
+//  Tab "Family's money" layout:
+//    A1:I39     deposits table (READ ONLY here — never written)
+//    A40        title, A41:H41 headers, A42:H…  transaction movement
+//    M1:Q…      loans (loan, principal, inBank, toMom, LeftAmount)
+//    S1:X…      interest estimate by account
+//    Z1:AD…     interest received / scheduled log
+//    AF1:AF2    yearly interest limit
+//  Each write section only runs when its key is present in the
+//  payload, and only touches its own columns.
 // ============================================================
+var FM_MAIN_FIRST_ROW  = 2;
+var FM_MAIN_LAST_ROW   = 39;   // keep rows 40+ free for the movement log
+var FM_MOVE_TITLE_ROW  = 40;
+var FM_MOVE_HEADER_ROW = 41;
+var FM_MOVE_FIRST_ROW  = 42;
+var FM_MOVE_HEADERS    = ['Date', 'Owner', 'From holder', 'From bank', 'To holder', 'To bank', 'Amount', 'Note'];
+var FM_EST_COL         = 19;   // S
+var FM_EST_HEADERS     = ['Bank', 'Balance', 'Rate %', 'Months', 'Include', 'Est. interest'];
+var FM_LOG_COL         = 26;   // Z
+var FM_LOG_HEADERS     = ['Received', 'Date', 'Bank', 'Amount', 'Note'];
+var FM_LIMIT_COL       = 32;   // AF
+
+function fmCell_(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  return v === null || v === undefined ? '' : v;
+}
+function fmPct_(v) {
+  var n = Number(v) || 0;
+  if (n > 0 && n < 1) n = n * 100; // cell formatted as % returns a fraction
+  return Math.round(n * 10000) / 10000;
+}
+function fmBlank_(arr) {
+  for (var i = 0; i < arr.length; i++) if (arr[i] !== '' && arr[i] !== null && arr[i] !== undefined) return false;
+  return true;
+}
+function fmEnsureHeaders_(sheet, row, col, headers) {
+  var rng = sheet.getRange(row, col, 1, headers.length);
+  var cur = rng.getValues()[0].map(function(h) { return String(h).trim(); });
+  if (cur.join('|') !== headers.join('|')) rng.setValues([headers]);
+}
+// Clears firstRow..end of sheet in [col, col+width), then writes rows (and checkboxes).
+function fmWriteBlock_(sheet, firstRow, col, width, rows, checkCols, dateCol) {
+  var maxRows = sheet.getMaxRows();
+  var clearN = maxRows - firstRow + 1;
+  if (clearN > 0) {
+    sheet.getRange(firstRow, col, clearN, width).clearContent();
+    (checkCols || []).forEach(function(cc) { sheet.getRange(firstRow, col + cc, clearN, 1).clearDataValidations(); });
+  }
+  if (!rows.length) return;
+  var needLast = firstRow + rows.length - 1;
+  if (needLast > maxRows) sheet.insertRowsAfter(maxRows, needLast - maxRows);
+  sheet.getRange(firstRow, col, rows.length, width).setValues(rows);
+  (checkCols || []).forEach(function(cc) { sheet.getRange(firstRow, col + cc, rows.length, 1).insertCheckboxes(); });
+  if (dateCol !== undefined && dateCol !== null)
+    sheet.getRange(firstRow, col + dateCol, rows.length, 1).setNumberFormat('yyyy-mm-dd');
+}
+
 function familyRead() {
   try {
     var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     var sheet = ss.getSheetByName(TAB_FAMILY_MONEY);
-    var loans = [];
+    var loans = [], rows = [], moves = [], intEst = [], intLog = [], limit = 0;
     if (sheet) {
+      var lastRow = sheet.getLastRow();
+
+      // ── loans M:Q (unchanged layout) ──
       var values = sheet.getDataRange().getValues();
       for (var r = 1; r < values.length; r++) { // row 2+ (index 1+)
         var loan      = values[r][FM_LOAN_COL - 1];
@@ -571,10 +625,68 @@ function familyRead() {
           toMom: Number(toMom) || 0
         });
       }
+
+      // ── deposits table A2:I39 ──
+      var n = FM_MAIN_LAST_ROW - FM_MAIN_FIRST_ROW + 1;
+      var main = sheet.getRange(FM_MAIN_FIRST_ROW, 1, n, 9).getValues();
+      var accDisp = sheet.getRange(FM_MAIN_FIRST_ROW, 3, n, 1).getDisplayValues(); // keeps leading zeros
+      for (var i = 0; i < main.length; i++) {
+        var v = main[i];
+        if (!String(v[0]).trim() && !String(v[1]).trim() && (v[6] === '' || v[6] === null)) continue;
+        rows.push({
+          account: String(v[0]).trim(),
+          bank: String(v[1]).trim(),
+          accNo: String(accDisp[i][0]).trim(),
+          from: String(v[3]).trim(),
+          desc: String(v[4]).trim(),
+          term: String(v[5]).trim(),
+          amount: Number(v[6]) || 0,
+          rate: fmPct_(v[7]),
+          interest: Number(v[8]) || 0
+        });
+      }
+
+      // ── transaction movement A42:H ──
+      if (lastRow >= FM_MOVE_FIRST_ROW) {
+        var mv = sheet.getRange(FM_MOVE_FIRST_ROW, 1, lastRow - FM_MOVE_FIRST_ROW + 1, FM_MOVE_HEADERS.length).getValues();
+        mv.forEach(function(v) {
+          if (fmBlank_(v)) return;
+          moves.push({
+            date: fmCell_(v[0]), owner: String(v[1]), fromHolder: String(v[2]), fromBank: String(v[3]),
+            toHolder: String(v[4]), toBank: String(v[5]), amount: Number(v[6]) || 0, note: String(v[7])
+          });
+        });
+      }
+
+      // ── interest estimate S:X and log Z:AD (row 2+) ──
+      if (lastRow >= 2) {
+        var est = sheet.getRange(2, FM_EST_COL, lastRow - 1, FM_EST_HEADERS.length).getValues();
+        est.forEach(function(v) {
+          if (fmBlank_(v)) return;
+          intEst.push({
+            bank: String(v[0]), balance: Number(v[1]) || 0, rate: Number(v[2]) || 0,
+            months: v[3] === '' ? 12 : Number(v[3]) || 0, on: v[4] === true || String(v[4]).toUpperCase() === 'TRUE'
+          });
+        });
+        var lg = sheet.getRange(2, FM_LOG_COL, lastRow - 1, FM_LOG_HEADERS.length).getValues();
+        lg.forEach(function(v) {
+          if (fmBlank_(v)) return;
+          intLog.push({
+            done: v[0] === true || String(v[0]).toUpperCase() === 'TRUE', date: fmCell_(v[1]),
+            bank: String(v[2]), amount: Number(v[3]) || 0, note: String(v[4])
+          });
+        });
+        limit = Number(sheet.getRange(2, FM_LIMIT_COL).getValue()) || 0;
+      }
     }
     return jsonOut({
       initialized: !!sheet,
-      loans: loans
+      loans: loans,
+      rows: rows,
+      moves: moves,
+      intEst: intEst,
+      intLog: intLog,
+      limit: limit
     });
   } catch (err) {
     return jsonOut({ error: err.message });
@@ -587,43 +699,73 @@ function familyWrite(data) {
     var sheet = ss.getSheetByName(TAB_FAMILY_MONEY);
     if (!sheet) sheet = ss.insertSheet(TAB_FAMILY_MONEY);
 
-    // Header row 1 (M1:Q1) — written only when missing/renamed, so the
-    // user's own header text and cell fill stay untouched.
-    var headerRange = sheet.getRange(1, FM_LOAN_COL, 1, FM_LOAN_HEADERS.length);
-    var current = headerRange.getValues()[0].map(function(h) { return String(h).trim(); });
-    if (current.join('|') !== FM_LOAN_HEADERS.join('|')) {
-      headerRange.setValues([FM_LOAN_HEADERS]);
-    }
+    // ── loans M:Q — only when provided ──
+    if (Array.isArray(data.loans)) {
+      var headerRange = sheet.getRange(1, FM_LOAN_COL, 1, FM_LOAN_HEADERS.length);
+      var current = headerRange.getValues()[0].map(function(h) { return String(h).trim(); });
+      if (current.join('|') !== FM_LOAN_HEADERS.join('|')) headerRange.setValues([FM_LOAN_HEADERS]);
 
-    var loans = (data.loans || []).map(function(obj) {
-      var principal = Number(obj.principal) || 0;
-      var inBank = Number(obj.inBank) || 0;
-      var toMom = Number(obj.toMom) || 0;
-      return [
-        String(obj.loan == null ? '' : obj.loan),
-        principal,
-        inBank,
-        toMom,
-        Math.round(Math.max(0, principal - inBank - toMom) * 100) / 100
-      ];
-    });
-
-    // Clear stale rows below the new data — M-Q only, nothing else.
-    var values = sheet.getDataRange().getValues();
-    var lastData = 1; // 1-based row of the last non-empty M-Q row
-    for (var r = 1; r < values.length; r++) {
-      var has = false;
-      for (var c = FM_LOAN_COL - 1; c < FM_LOAN_COL - 1 + FM_LOAN_HEADERS.length; c++) {
-        var v = values[r][c];
-        if (v !== '' && v !== null && v !== undefined) { has = true; break; }
+      var loans = data.loans.map(function(obj) {
+        var principal = Number(obj.principal) || 0;
+        var inBank = Number(obj.inBank) || 0;
+        var toMom = Number(obj.toMom) || 0;
+        return [
+          String(obj.loan == null ? '' : obj.loan),
+          principal, inBank, toMom,
+          Math.round(Math.max(0, principal - inBank - toMom) * 100) / 100
+        ];
+      });
+      var values = sheet.getDataRange().getValues();
+      var lastData = 1;
+      for (var r = 1; r < values.length; r++) {
+        var has = false;
+        for (var c = FM_LOAN_COL - 1; c < FM_LOAN_COL - 1 + FM_LOAN_HEADERS.length; c++) {
+          var v = values[r][c];
+          if (v !== '' && v !== null && v !== undefined) { has = true; break; }
+        }
+        if (has) lastData = r + 1;
       }
-      if (has) lastData = r + 1;
+      if (lastData > 1 + loans.length)
+        sheet.getRange(2 + loans.length, FM_LOAN_COL, lastData - 1 - loans.length, FM_LOAN_HEADERS.length).clearContent();
+      if (loans.length)
+        sheet.getRange(2, FM_LOAN_COL, loans.length, FM_LOAN_HEADERS.length).setValues(loans);
     }
-    if (lastData > 1 + loans.length) {
-      sheet.getRange(2 + loans.length, FM_LOAN_COL, lastData - 1 - loans.length, FM_LOAN_HEADERS.length).clearContent();
+
+    // ── transaction movement A41:H (data from row 42) ──
+    if (Array.isArray(data.moves)) {
+      if (String(sheet.getRange(FM_MOVE_TITLE_ROW, 1).getValue()).trim() === '')
+        sheet.getRange(FM_MOVE_TITLE_ROW, 1).setValue('Transaction movement');
+      fmEnsureHeaders_(sheet, FM_MOVE_HEADER_ROW, 1, FM_MOVE_HEADERS);
+      var moveRows = data.moves.map(function(m) {
+        return [String(m.date || ''), String(m.owner || ''), String(m.fromHolder || ''), String(m.fromBank || ''),
+                String(m.toHolder || ''), String(m.toBank || ''), Number(m.amount) || 0, String(m.note || '')];
+      });
+      fmWriteBlock_(sheet, FM_MOVE_FIRST_ROW, 1, FM_MOVE_HEADERS.length, moveRows, [], 0);
     }
-    if (loans.length) {
-      sheet.getRange(2, FM_LOAN_COL, loans.length, FM_LOAN_HEADERS.length).setValues(loans);
+
+    // ── interest estimate S:X ──
+    if (Array.isArray(data.intEst)) {
+      fmEnsureHeaders_(sheet, 1, FM_EST_COL, FM_EST_HEADERS);
+      var estRows = data.intEst.map(function(e) {
+        return [String(e.bank || ''), Number(e.balance) || 0, Number(e.rate) || 0, Number(e.months) || 0, !!e.on, Number(e.est) || 0];
+      });
+      fmWriteBlock_(sheet, 2, FM_EST_COL, FM_EST_HEADERS.length, estRows, [4], null);
+    }
+
+    // ── interest received / scheduled Z:AD ──
+    if (Array.isArray(data.intLog)) {
+      fmEnsureHeaders_(sheet, 1, FM_LOG_COL, FM_LOG_HEADERS);
+      var logRows = data.intLog.map(function(l) {
+        return [!!l.done, String(l.date || ''), String(l.bank || ''), Number(l.amount) || 0, String(l.note || '')];
+      });
+      fmWriteBlock_(sheet, 2, FM_LOG_COL, FM_LOG_HEADERS.length, logRows, [0], 1);
+    }
+
+    // ── yearly interest limit AF1:AF2 ──
+    if (data.limit !== undefined && data.limit !== null) {
+      if (String(sheet.getRange(1, FM_LIMIT_COL).getValue()).trim() !== 'Interest limit')
+        sheet.getRange(1, FM_LIMIT_COL).setValue('Interest limit');
+      sheet.getRange(2, FM_LIMIT_COL).setValue(Number(data.limit) || 20000);
     }
     return jsonOut({ ok: true, timestamp: new Date().toISOString() });
   } catch (err) {
