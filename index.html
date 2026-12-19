@@ -1429,6 +1429,43 @@
         .fm-table th.num, .fm-table td.num { text-align:right; font-variant-numeric:tabular-nums; }
         .fm-table tbody tr:hover { background:rgba(148,163,184,.05); }
         .fm-table tfoot td { padding:9px 8px 2px; color:#F8FAFC; font-weight:800; border-top:1px solid #334155; border-bottom:none; }
+        /* Family's money: per-bank color bands + expandable subtotals */
+        .fm-bank-0 { --fm-rgb: 244,114,182; }
+        .fm-bank-1 { --fm-rgb: 96,165,250; }
+        .fm-bank-2 { --fm-rgb: 251,191,36; }
+        .fm-bank-3 { --fm-rgb: 167,139,250; }
+        .fm-bank-4 { --fm-rgb: 74,222,128; }
+        .fm-bank-5 { --fm-rgb: 34,211,238; }
+        .fm-bank-6 { --fm-rgb: 251,146,60; }
+        .fm-bank-7 { --fm-rgb: 248,113,113; }
+        .fm-bank-8 { --fm-rgb: 45,212,191; }
+        .fm-bank-9 { --fm-rgb: 129,140,248; }
+        .fm-bank-10 { --fm-rgb: 232,121,249; }
+        .fm-bank-11 { --fm-rgb: 250,204,21; }
+        .fm-table tr.fm-bank-row { background:rgba(var(--fm-rgb),.07); }
+        .fm-table tr.fm-bank-row:hover { background:rgba(var(--fm-rgb),.12); }
+        .fm-table tr.fm-bank-row td.bank-cell { color:rgb(var(--fm-rgb)); font-weight:700; }
+        .fm-table tr.fm-bank-sub { cursor:pointer; background:rgba(var(--fm-rgb),.14); }
+        .fm-table tr.fm-bank-sub:hover { background:rgba(var(--fm-rgb),.2); }
+        .fm-table tr.fm-bank-sub td { font-weight:800; color:#F8FAFC; border-top:1px solid rgba(148,163,184,.4); padding:8px; }
+        .fm-table tr.fm-bank-sub .fm-chev { font-size:9px; display:inline-block; width:12px; color:rgb(var(--fm-rgb)); }
+        .fm-table tr.fm-bank-sub .fm-sub-count { font-weight:400; font-size:10px; color:#94A3B8; }
+        body.theme-light .fm-table tr.fm-bank-row { background:rgba(var(--fm-rgb),.16); }
+        body.theme-light .fm-table tr.fm-bank-row:hover { background:rgba(var(--fm-rgb),.24); }
+        body.theme-light .fm-table tr.fm-bank-sub { background:rgba(var(--fm-rgb),.3); }
+        body.theme-light .fm-table tr.fm-bank-sub:hover { background:rgba(var(--fm-rgb),.38); }
+        body.theme-light .fm-table tr.fm-bank-sub td { color:#0F172A; }
+        body.theme-light .fm-table tr.fm-bank-sub .fm-sub-count { color:#475569; }
+        /* Top row: Loan Repayment Tracker (left) + Whose money is where (right) */
+        .fm-top-row { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,7fr); gap:16px; align-items:start; }
+        @media (max-width:900px) { .fm-top-row { grid-template-columns:1fr; } }
+        .fm-loansum { display:flex; flex-direction:column; gap:10px; padding:6px 2px 2px; }
+        .fm-loansum .row { display:flex; justify-content:space-between; align-items:baseline; gap:12px; }
+        .fm-loansum .lbl { color:#94A3B8; font-size:12px; }
+        .fm-loansum .val { font-weight:800; font-size:14px; font-variant-numeric:tabular-nums; color:#F8FAFC; }
+        .fm-loansum .val.warn { color:#FBBF24; }
+        body.theme-light .fm-loansum .lbl { color:#475569; }
+        body.theme-light .fm-loansum .val { color:#0F172A; }
         .fm-neg { color:#F87171; }
         .fm-tag { display:inline-block; margin-left:6px; padding:1px 6px; border-radius:4px; font-size:9px; font-weight:800; background:rgba(20,184,166,.14); color:#5EEAD4; }
         .fm-holder { font-weight:700; }
@@ -1450,7 +1487,7 @@
         .fm-mini-sel option { background:#0F172A; }
         .cf-mini-input.fm-auto { opacity:.75; cursor:not-allowed; }
         .fm-stat-click { cursor:default; }
-        #fm-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
+        #fm-stats { grid-template-columns:1fr; }
         body.theme-light .fm-table td, body.theme-light .fm-matrix td.lbl { color:#334155; }
         body.theme-light .fm-table tfoot td, body.theme-light .fm-matrix tfoot td, body.theme-light .fm-matrix tfoot th { color:#0F172A; }
         body.theme-light .fm-seg { background:#FFFFFF; border-color:#CBD5E1; }
@@ -2293,23 +2330,35 @@
                         </div>
                     </div>
 
-                    <!-- Summary boxes (Loan tracker = left, Total held = right) -->
+                    <!-- Total held -->
                     <div class="cf-stats fm-stats" id="fm-stats"></div>
 
-                    <section class="cf-panel" id="fm-panel-owners">
-                        <div class="cf-panel-head">
-                            <div>
-                                <h4 class="cf-title">Whose money is where</h4>
+                    <!-- Top row: Loan Repayment Tracker (left) + Whose money is where (right) -->
+                    <div class="fm-top-row">
+                        <section class="cf-panel" id="fm-panel-loansum">
+                            <div class="cf-panel-head">
+                                <div>
+                                    <h4 class="cf-title">Loan Repayment Tracker</h4>
+                                </div>
                             </div>
-                        </div>
-                        <div class="cf-table-wrap">
-                            <table class="cf-mini-table fm-matrix">
-                                <thead id="fm-matrix-head"></thead>
-                                <tbody id="fm-matrix-body"></tbody>
-                                <tfoot id="fm-matrix-foot"></tfoot>
-                            </table>
-                        </div>
-                    </section>
+                            <div class="fm-loansum" id="fm-loansum"></div>
+                        </section>
+
+                        <section class="cf-panel" id="fm-panel-owners">
+                            <div class="cf-panel-head">
+                                <div>
+                                    <h4 class="cf-title">Whose money is where</h4>
+                                </div>
+                            </div>
+                            <div class="cf-table-wrap">
+                                <table class="cf-mini-table fm-matrix">
+                                    <thead id="fm-matrix-head"></thead>
+                                    <tbody id="fm-matrix-body"></tbody>
+                                    <tfoot id="fm-matrix-foot"></tfoot>
+                                </table>
+                            </div>
+                        </section>
+                    </div>
 
                     <!-- Main table -->
                     <section class="cf-panel" id="fm-panel-table">
@@ -2404,7 +2453,7 @@
                     <section class="cf-panel" id="fm-panel-loans">
                         <div class="cf-panel-head">
                             <div>
-                                <h4 class="cf-title">Loan Repayment Tracker</h4>
+                                <h4 class="cf-title">Loan details</h4>
                             </div>
                             <button class="cf-btn" type="button" onclick="fmAddLoan()"><i class="fa-solid fa-plus"></i> Add loan</button>
                         </div>
@@ -5728,11 +5777,21 @@
         if (!el) return;
         const d = fmData();
         const rows = fmValidRows(d.rows);
-        const loan = fmLoanTotals();
         const nine = fmSumifs(rows, 'Nine'), nw = fmSumifs(rows, 'New'), total = nine + nw;
         el.innerHTML =
-            fmStat('Loan Repayment Tracker', fmMoney(loan.remaining), `${loan.count} loan${loan.count === 1 ? '' : 's'} · principal ${fmMoney(loan.principal)} · in account ${fmMoney(loan.inBank)} · to Mom ${fmMoney(loan.toMom)}`, loan.remaining > 0 ? 'cf-warning' : 'cf-positive') +
             fmStat('Total held', fmMoney(total), `Nine ${fmMoney(nine)} · New ${fmMoney(nw)} · Mom ${fmMoney(fmSumifs(rows, 'Total', 'Mom'))} · Dad ${fmMoney(fmSumifs(rows, 'Total', 'Dad'))}`);
+        fmRenderLoanSum();
+    }
+    function fmRenderLoanSum() {
+        const el = document.getElementById('fm-loansum');
+        if (!el) return;
+        const t = fmLoanTotals();
+        const row = (label, val, warn) => `<div class="row"><span class="lbl">${label}</span><span class="val${warn ? ' warn' : ''}">${fmMoney(val)}</span></div>`;
+        el.innerHTML =
+            row('Principle Amount', t.principal) +
+            row('In Account', t.inBank) +
+            row('Transferred to Mom', t.toMom) +
+            row('Remaining Amount', t.remaining, t.remaining > 0);
     }
 
     function fmRenderMatrix() {
@@ -5754,6 +5813,14 @@
     }
 
     // ── main table ──
+    const FM_BANK_COLORS = 12;
+    function fmBankCollapsed() { try { return JSON.parse(localStorage.getItem('fm_bank_collapsed') || '{}'); } catch (e) { return {}; } }
+    function fmToggleBank(bank) {
+        const c = fmBankCollapsed();
+        c[bank] = !c[bank];
+        localStorage.setItem('fm_bank_collapsed', JSON.stringify(c));
+        fmRenderTable();
+    }
     function fmSetView(v) { fmView = v; fmRenderTable(); }
     function fmRenderTable() {
         const body = document.getElementById('fm-table-body'), foot = document.getElementById('fm-table-foot');
@@ -5763,18 +5830,40 @@
         const rows = all.filter(r => fmView === 'Total' || String(r.account).trim() === fmView);
         const emptyEl = document.getElementById('fm-table-empty');
         if (emptyEl) emptyEl.classList.toggle('hidden', rows.length > 0);
-        body.innerHTML = rows.map(r => {
-            const owner = fmOwner(r), from = String(r.from || '').trim();
-            const tag = owner !== from ? `<span class="fm-tag" title="Reassigned: loan repayment into ${satEsc(owner)}'s account">${satEsc(from || '—')} → ${satEsc(owner)}</span>` : '';
-            const amt = satNumber(r.amount), intr = satNumber(r.interest);
-            const hc = String(r.account).trim().toLowerCase() === 'new' ? 'new' : 'nine';
-            return `<tr>
-                <td class="fm-holder ${hc}">${satEsc(r.account)}</td><td>${satEsc(r.bank)}</td><td>${satEsc(r.accNo)}</td>
-                <td>${satEsc(owner)}${tag}</td><td class="desc">${satEsc(r.desc)}</td><td>${satEsc(r.term)}</td>
-                <td class="num ${amt < 0 ? 'fm-neg' : ''}">${fmMoney(amt, 2)}</td>
-                <td class="num">${satNumber(r.rate) > 0 ? satNumber(r.rate).toFixed(2) + '%' : '—'}</td>
-                <td class="num">${intr ? fmMoney(intr, 2) : '—'}</td></tr>`;
-        }).join('');
+        // group by bank (order of first appearance) — one color band per bank, expandable subtotal
+        const groups = new Map();
+        rows.forEach(r => {
+            const bank = String(r.bank || '').trim() || '—';
+            if (!groups.has(bank)) groups.set(bank, []);
+            groups.get(bank).push(r);
+        });
+        const collapsed = fmBankCollapsed();
+        let html = '';
+        [...groups.keys()].forEach((bank, i) => {
+            const grp = groups.get(bank);
+            const ci = i % FM_BANK_COLORS;
+            const isCollapsed = !!collapsed[bank];
+            const gAmt = grp.reduce((s, r) => s + satNumber(r.amount), 0);
+            const gInt = grp.reduce((s, r) => s + satNumber(r.interest), 0);
+            html += `<tr class="fm-bank-sub fm-bank-${ci}" data-b="${satEsc(bank)}" onclick="fmToggleBank(this.dataset.b)">
+                <td colspan="6"><span class="fm-chev"><i class="fa-solid ${isCollapsed ? 'fa-chevron-right' : 'fa-chevron-down'}"></i></span> ${satEsc(bank)} <span class="fm-sub-count">${grp.length} account${grp.length === 1 ? '' : 's'}</span></td>
+                <td class="num">${fmMoney(gAmt, 2)}</td><td></td><td class="num">${gInt ? fmMoney(gInt, 2) : '—'}</td></tr>`;
+            if (!isCollapsed) {
+                html += grp.map(r => {
+                    const owner = fmOwner(r), from = String(r.from || '').trim();
+                    const tag = owner !== from ? `<span class="fm-tag" title="Reassigned: loan repayment into ${satEsc(owner)}'s account">${satEsc(from || '—')} → ${satEsc(owner)}</span>` : '';
+                    const amt = satNumber(r.amount), intr = satNumber(r.interest);
+                    const hc = String(r.account).trim().toLowerCase() === 'new' ? 'new' : 'nine';
+                    return `<tr class="fm-bank-row fm-bank-${ci}">
+                        <td class="fm-holder ${hc}">${satEsc(r.account)}</td><td class="bank-cell">${satEsc(r.bank)}</td><td>${satEsc(r.accNo)}</td>
+                        <td>${satEsc(owner)}${tag}</td><td class="desc">${satEsc(r.desc)}</td><td>${satEsc(r.term)}</td>
+                        <td class="num ${amt < 0 ? 'fm-neg' : ''}">${fmMoney(amt, 2)}</td>
+                        <td class="num">${satNumber(r.rate) > 0 ? satNumber(r.rate).toFixed(2) + '%' : '—'}</td>
+                        <td class="num">${intr ? fmMoney(intr, 2) : '—'}</td></tr>`;
+                }).join('');
+            }
+        });
+        body.innerHTML = html;
         const ta = rows.reduce((s, r) => s + satNumber(r.amount), 0), ti = rows.reduce((s, r) => s + satNumber(r.interest), 0);
         foot.innerHTML = `<tr><td colspan="6">${fmView === 'Total' ? 'Total (Nine + New)' : fmView + ' total'} · ${rows.length} rows</td><td class="num">${fmMoney(ta, 2)}</td><td></td><td class="num">${fmMoney(ti, 2)}</td></tr>`;
         const dl = document.getElementById('fm-bank-list');
