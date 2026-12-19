@@ -1422,7 +1422,7 @@
         .fm-seg button { border:0; background:transparent; color:#94A3B8; font-size:11px; font-weight:700; padding:6px 14px; border-radius:6px; cursor:pointer; }
         .fm-seg button:hover { color:#F8FAFC; }
         .fm-seg button.active { background:#14B8A6; color:#062B27; }
-        .fm-table { width:100%; border-collapse:collapse; font-size:14px; min-width:900px; }
+        .fm-table { width:100%; border-collapse:collapse; font-size:13px; min-width:900px; }
         .fm-table th { padding:8px; color:#64748B; font-size:9px; font-weight:800; text-transform:uppercase; letter-spacing:.07em; text-align:left; border-bottom:1px solid #334155; white-space:nowrap; }
         .fm-table td { padding:7px 8px; color:#CBD5E1; border-bottom:1px dashed rgba(71,85,105,.35); white-space:nowrap; }
         .fm-table td.desc { white-space:normal; color:#94A3B8; min-width:140px; }
@@ -1467,6 +1467,8 @@
         body.theme-light .fm-loansum .lbl { color:#475569; }
         body.theme-light .fm-loansum .val { color:#0F172A; }
         .fm-neg { color:#F87171; }
+        .fm-est-auto td { background:rgba(20,184,166,.06); }
+        .fm-est-auto td.num { font-weight:700; }
         .fm-tag { display:inline-block; margin-left:6px; padding:1px 6px; border-radius:4px; font-size:9px; font-weight:800; background:rgba(20,184,166,.14); color:#5EEAD4; }
         .fm-holder { font-weight:700; }
         .fm-holder.new { color:#FCD34D; }
@@ -2374,7 +2376,7 @@
                         </div>
                         <div class="cf-table-wrap">
                             <table class="fm-table">
-                                <thead><tr><th>Account</th><th>Bank</th><th>Account No.</th><th>Money of</th><th>Description</th><th>Interest term</th><th class="num">Amount (฿)</th><th class="num">Rate</th><th class="num">Interest (฿)</th></tr></thead>
+                                <thead><tr><th style="width:36px" title="Check to include this balance in Estimate by account">Est</th><th>Account</th><th>Bank</th><th>Account No.</th><th>Money of</th><th>Description</th><th>Interest term</th><th class="num">Amount (฿)</th><th class="num">Rate</th><th class="num">Interest (฿)</th></tr></thead>
                                 <tbody id="fm-table-body"></tbody>
                                 <tfoot id="fm-table-foot"></tfoot>
                             </table>
@@ -2406,7 +2408,7 @@
                     <section class="cf-panel" id="fm-panel-interest">
                         <div class="cf-panel-head">
                             <div>
-                                <h4 class="cf-title">Interest tracking — yearly limit</h4>
+                                <h4 class="cf-title">Interest tracking</h4>
                             </div>
                             <div class="cf-actions">
                                 <label class="cf-subtle">Limit ฿ <input id="fm-int-limit" class="cf-mini-input" style="width:100px;display:inline-block;text-align:right" type="text" inputmode="decimal" oninput="cfFormatAmount(this); fmSetLimit(this)"></label>
@@ -2449,24 +2451,6 @@
                         </div>
                     </section>
 
-                    <!-- Loan details -->
-                    <section class="cf-panel" id="fm-panel-loans">
-                        <div class="cf-panel-head">
-                            <div>
-                                <h4 class="cf-title">Loan details</h4>
-                            </div>
-                            <button class="cf-btn" type="button" onclick="fmAddLoan()"><i class="fa-solid fa-plus"></i> Add loan</button>
-                        </div>
-                        <div class="cf-table-wrap">
-                            <table class="cf-mini-table">
-                                <colgroup><col style="width:22%"><col style="width:17%"><col style="width:19%"><col style="width:19%"><col style="width:18%"><col style="width:5%"></colgroup>
-                                <thead><tr><th>Loan</th><th class="num">Principal (฿)</th><th class="num">In my bank (฿)</th><th class="num">To Mom (฿)</th><th class="num">Remaining (฿)</th><th></th></tr></thead>
-                                <tbody id="fm-loans-tbody"></tbody>
-                                <tfoot><tr><td>Totals</td><td class="num" id="fm-total-principal">฿0</td><td class="num" id="fm-total-inbank">฿0</td><td class="num" id="fm-total-tomom">฿0</td><td class="num" id="fm-total-remaining">฿0</td><td></td></tr></tfoot>
-                            </table>
-                        </div>
-                        <div id="fm-loans-empty" class="cf-empty">No loans yet — click Add loan.</div>
-                    </section>
                 </div>
                 </div><!-- /general-dashboard-view -->
             </div>
@@ -5766,7 +5750,8 @@
         const d = fmData();
         const received = d.intLog.filter(l => l.done).reduce((s, l) => s + satNumber(l.amount), 0);
         const scheduled = d.intLog.filter(l => !l.done).reduce((s, l) => s + satNumber(l.amount), 0);
-        const est = d.intEst.filter(e => e.on).reduce((s, e) => s + fmEstOne(e), 0);
+        const est = d.intEst.filter(e => e.on).reduce((s, e) => s + fmEstOne(e), 0)
+            + fmAutoEstRows().reduce((s, e) => s + fmEstOne(e), 0);
         const projected = received + scheduled + est;
         return { received, scheduled, est, projected, limit: d.limit, headroom: d.limit - projected };
     }
@@ -5821,12 +5806,39 @@
         localStorage.setItem('fm_bank_collapsed', JSON.stringify(c));
         fmRenderTable();
     }
+    // ── estimate check: deposit balance linked into Estimate by account ──
+    function fmEstChecked() { try { return JSON.parse(localStorage.getItem('fm_est_checked') || '{}'); } catch (e) { return {}; } }
+    function fmRowKey(r) { return [String(r.account || '').trim(), String(r.bank || '').trim(), String(r.accNo || '').trim()].join('|'); }
+    function fmVisibleRows() { return fmValidRows(fmData().rows).filter(r => satNumber(r.amount) !== 0); }
+    function fmToggleEstRow(i) {
+        const r = fmVisibleRows()[i];
+        if (!r) return;
+        const c = fmEstChecked();
+        const k = fmRowKey(r);
+        c[k] = !c[k];
+        localStorage.setItem('fm_est_checked', JSON.stringify(c));
+        fmRenderTable(); fmRenderInterest();
+    }
+    function fmToggleEstAuto(i) {
+        const r = fmAutoEstRows()[i];
+        if (!r) return;
+        const c = fmEstChecked();
+        c[r.key] = false;
+        localStorage.setItem('fm_est_checked', JSON.stringify(c));
+        fmRenderTable(); fmRenderInterest();
+    }
+    function fmAutoEstRows() {
+        const checked = fmEstChecked();
+        return fmVisibleRows().filter(r => checked[fmRowKey(r)]).map(r => ({
+            key: fmRowKey(r), bank: String(r.bank || '').trim(), balance: satNumber(r.amount), rate: satNumber(r.rate), months: 12, on: true
+        }));
+    }
     function fmSetView(v) { fmView = v; fmRenderTable(); }
     function fmRenderTable() {
         const body = document.getElementById('fm-table-body'), foot = document.getElementById('fm-table-foot');
         if (!body || !foot) return;
         document.querySelectorAll('#fm-view-seg button').forEach(b => b.classList.toggle('active', b.dataset.v === fmView));
-        const all = fmValidRows(fmData().rows).filter(r => satNumber(r.amount) !== 0);
+        const all = fmVisibleRows();
         const rows = all.filter(r => fmView === 'Total' || String(r.account).trim() === fmView);
         const emptyEl = document.getElementById('fm-table-empty');
         if (emptyEl) emptyEl.classList.toggle('hidden', rows.length > 0);
@@ -5838,6 +5850,9 @@
             groups.get(bank).push(r);
         });
         const collapsed = fmBankCollapsed();
+        const estChecked = fmEstChecked();
+        const idxOf = new Map();
+        all.forEach((r, i) => idxOf.set(r, i));
         let html = '';
         [...groups.keys()].forEach((bank, i) => {
             const grp = groups.get(bank);
@@ -5846,7 +5861,7 @@
             const gAmt = grp.reduce((s, r) => s + satNumber(r.amount), 0);
             const gInt = grp.reduce((s, r) => s + satNumber(r.interest), 0);
             html += `<tr class="fm-bank-sub fm-bank-${ci}" data-b="${satEsc(bank)}" onclick="fmToggleBank(this.dataset.b)">
-                <td colspan="6"><span class="fm-chev"><i class="fa-solid ${isCollapsed ? 'fa-chevron-right' : 'fa-chevron-down'}"></i></span> ${satEsc(bank)} <span class="fm-sub-count">${grp.length} account${grp.length === 1 ? '' : 's'}</span></td>
+                <td colspan="7"><span class="fm-chev"><i class="fa-solid ${isCollapsed ? 'fa-chevron-right' : 'fa-chevron-down'}"></i></span> ${satEsc(bank)} <span class="fm-sub-count">${grp.length} account${grp.length === 1 ? '' : 's'}</span></td>
                 <td class="num">${fmMoney(gAmt, 2)}</td><td></td><td class="num">${gInt ? fmMoney(gInt, 2) : '—'}</td></tr>`;
             if (!isCollapsed) {
                 html += grp.map(r => {
@@ -5855,6 +5870,7 @@
                     const amt = satNumber(r.amount), intr = satNumber(r.interest);
                     const hc = String(r.account).trim().toLowerCase() === 'new' ? 'new' : 'nine';
                     return `<tr class="fm-bank-row fm-bank-${ci}">
+                        <td class="num"><input type="checkbox" ${estChecked[fmRowKey(r)] ? 'checked' : ''} onchange="fmToggleEstRow(${idxOf.get(r)})" style="accent-color:#14B8A6" title="Include balance in Estimate by account"></td>
                         <td class="fm-holder ${hc}">${satEsc(r.account)}</td><td class="bank-cell">${satEsc(r.bank)}</td><td>${satEsc(r.accNo)}</td>
                         <td>${satEsc(owner)}${tag}</td><td class="desc">${satEsc(r.desc)}</td><td>${satEsc(r.term)}</td>
                         <td class="num ${amt < 0 ? 'fm-neg' : ''}">${fmMoney(amt, 2)}</td>
@@ -5865,7 +5881,7 @@
         });
         body.innerHTML = html;
         const ta = rows.reduce((s, r) => s + satNumber(r.amount), 0), ti = rows.reduce((s, r) => s + satNumber(r.interest), 0);
-        foot.innerHTML = `<tr><td colspan="6">${fmView === 'Total' ? 'Total (Nine + New)' : fmView + ' total'} · ${rows.length} rows</td><td class="num">${fmMoney(ta, 2)}</td><td></td><td class="num">${fmMoney(ti, 2)}</td></tr>`;
+        foot.innerHTML = `<tr><td colspan="7">${fmView === 'Total' ? 'Total (Nine + New)' : fmView + ' total'} · ${rows.length} rows</td><td class="num">${fmMoney(ta, 2)}</td><td></td><td class="num">${fmMoney(ti, 2)}</td></tr>`;
         const dl = document.getElementById('fm-bank-list');
         if (dl) dl.innerHTML = [...new Set(all.map(r => String(r.bank || '').trim()).filter(Boolean))].map(b => `<option value="${satEsc(b)}">`).join('');
     }
@@ -5929,7 +5945,7 @@
         const d = fmData(), ic = fmInterestCalc();
         const set = (id, txt) => { const e = document.getElementById(id); if (e) e.textContent = txt; };
         d.intEst.forEach(e => set('fm-est-' + e.id, fmMoney(fmEstOne(e))));
-        set('fm-est-total', fmMoney(d.intEst.filter(e => e.on).reduce((s, e) => s + fmEstOne(e), 0)));
+        set('fm-est-total', fmMoney(d.intEst.filter(e => e.on).reduce((s, e) => s + fmEstOne(e), 0) + fmAutoEstRows().reduce((s, e) => s + fmEstOne(e), 0)));
         set('fm-log-total', fmMoney(ic.received));
         const cls = ic.projected > ic.limit ? 'cf-negative' : (ic.projected >= ic.limit * 0.9 ? 'cf-warning' : 'cf-positive');
         const stats = document.getElementById('fm-int-stats');
@@ -5953,7 +5969,17 @@
         const d = fmData();
         const li = document.getElementById('fm-int-limit'); if (li && document.activeElement !== li) li.value = d.limit.toLocaleString('en-US');
         const eb = document.getElementById('fm-est-tbody');
-        if (eb) eb.innerHTML = d.intEst.map(e => `<tr>
+        if (eb) {
+            const auto = fmAutoEstRows();
+            const autoHtml = auto.map((e, i) => `<tr class="fm-est-auto">
+            <td>${satEsc(e.bank)} <span class="fm-tag" title="Balance linked from Deposits held for family">from deposits</span></td>
+            <td class="num">${e.balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+            <td class="num">${e.rate > 0 ? e.rate : '—'}</td>
+            <td class="num">12</td>
+            <td><input type="checkbox" checked onchange="fmToggleEstAuto(${i})" style="accent-color:#14B8A6" title="Uncheck to remove from estimate"></td>
+            <td class="num">${fmMoney(fmEstOne(e))}</td>
+            <td></td></tr>`).join('');
+            eb.innerHTML = autoHtml + d.intEst.map(e => `<tr>
             <td><input class="cf-mini-input" list="fm-bank-list" type="text" placeholder="Bank" value="${satEsc(e.bank)}" oninput="fmSetEst('${e.id}','bank',this)"></td>
             <td class="num"><input class="cf-mini-input" type="text" inputmode="decimal" value="${satNumber(e.balance) ? satNumber(e.balance).toLocaleString('en-US') : ''}" placeholder="0" oninput="cfFormatAmount(this); fmSetEst('${e.id}','balance',this)"></td>
             <td class="num"><input class="cf-mini-input" type="text" inputmode="decimal" value="${satNumber(e.rate) || ''}" placeholder="0" oninput="fmSetEst('${e.id}','rate',this)"></td>
@@ -5961,6 +5987,7 @@
             <td><input type="checkbox" ${e.on ? 'checked' : ''} onchange="fmSetEst('${e.id}','on',this)" style="accent-color:#14B8A6"></td>
             <td class="num" id="fm-est-${e.id}">${fmMoney(fmEstOne(e))}</td>
             <td><button class="cf-mini-del" type="button" onclick="fmDelEst('${e.id}')"><i class="fa-solid fa-xmark"></i></button></td></tr>`).join('');
+        }
         const lb = document.getElementById('fm-log-tbody');
         if (lb) lb.innerHTML = d.intLog.map(l => `<tr>
             <td><input type="checkbox" ${l.done ? 'checked' : ''} onchange="fmSetLog('${l.id}','done',this)" style="accent-color:#14B8A6"></td>
@@ -5978,7 +6005,6 @@
         fmRenderTable();
         fmRenderMoves();
         fmRenderInterest();
-        fmRenderLoans();
     }
 
     // ── Family's money: Sheets sync ─────────────────────────────────
