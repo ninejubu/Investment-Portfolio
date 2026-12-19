@@ -1426,7 +1426,7 @@
         .fm-table th { padding:8px; color:#64748B; font-size:9px; font-weight:800; text-transform:uppercase; letter-spacing:.07em; text-align:left; border-bottom:1px solid #334155; white-space:nowrap; }
         .fm-table td { padding:7px 8px; color:#CBD5E1; border-bottom:1px dashed rgba(71,85,105,.35); white-space:nowrap; }
         .fm-table td.desc { white-space:normal; color:#94A3B8; min-width:140px; }
-        .fm-table th.num, .fm-table td.num { text-align:right; font-variant-numeric:tabular-nums; }
+        .fm-table th.num, .fm-table td.num { text-align:right; }
         .fm-table tbody tr:hover { background:rgba(148,163,184,.05); }
         .fm-table tfoot td { padding:9px 8px 2px; color:#F8FAFC; font-weight:800; border-top:1px solid #334155; border-bottom:none; }
         /* Family's money: per-bank color bands + expandable subtotals */
@@ -1462,7 +1462,7 @@
         .fm-loansum { display:flex; flex-direction:column; gap:10px; padding:6px 2px 2px; }
         .fm-loansum .row { display:flex; justify-content:space-between; align-items:baseline; gap:12px; }
         .fm-loansum .lbl { color:#94A3B8; font-size:12px; }
-        .fm-loansum .val { font-weight:800; font-size:14px; font-variant-numeric:tabular-nums; color:#F8FAFC; }
+        .fm-loansum .val { font-weight:800; font-size:14px; color:#F8FAFC; }
         .fm-loansum .val.warn { color:#FBBF24; }
         body.theme-light .fm-loansum .lbl { color:#475569; }
         body.theme-light .fm-loansum .val { color:#0F172A; }
@@ -1478,6 +1478,9 @@
         .fm-matrix td { padding:5px 8px; font-size:12px; }
         .fm-matrix tfoot td, .fm-matrix tfoot th { color:#F8FAFC; font-weight:800; font-size:12px; }
         .fm-matrix td.lbl { color:#CBD5E1; font-weight:700; padding-left:6px; font-size:12px; }
+        /* Family's money numbers: proportional digits like Core Port (not tabular) */
+        .fm-workspace .cf-mini-table tfoot .num { font-variant-numeric:normal; }
+        .fm-workspace .cf-mini-input { font-variant-numeric:normal; }
         .fm-bar { position:relative; height:10px; border-radius:99px; background:#1E293B; overflow:hidden; }
         .fm-bar span { position:absolute; top:0; bottom:0; left:0; border-radius:inherit; }
         .fm-bar .proj { background:rgba(245,158,11,.5); }
