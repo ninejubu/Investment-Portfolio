@@ -12,6 +12,7 @@
     <script src="cashflow_local_data.js" onerror="this.remove()"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
     
     <script>
         tailwind.config = {
@@ -1515,6 +1516,34 @@
         body.theme-light .cf-calendar-row.header { background:#E2E8F0; }
         body.theme-light .cf-calendar-cell.card-name { color:#0F172A; }
         body.theme-light .cf-timeline-editor { background:#F8FAFC; }
+        /* ── Interest plan (แผนดอกเบี้ยเงินฝาก) ── */
+        .it-workspace { font-family:'Noto Sans Thai','Inter',sans-serif; }
+        .it-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+        .it-k { background:#111827; border:1px solid #334155; border-radius:8px; padding:12px 14px; min-height:76px; display:flex; flex-direction:column; justify-content:space-between; }
+        .it-k span { color:#64748B; font-size:10px; font-weight:700; letter-spacing:.04em; }
+        .it-k > div { color:#F8FAFC; font-size:21px; font-weight:750; }
+        .it-k > div.it-ok { color:var(--cf-good)!important; }
+        .it-k > div.it-bad { color:var(--cf-danger)!important; }
+        .it-ok { color:var(--cf-good); } .it-bad { color:var(--cf-danger); }
+        .it-mute { color:#64748B; font-size:11px; }
+        .it-note { color:#94A3B8; font-size:12px; line-height:1.55; }
+        .it-chartbox { position:relative; height:340px; }
+        .it-chips { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
+        .it-chip { font-size:12px; padding:4px 9px; border-radius:14px; cursor:pointer; border:1px solid #334155; background:#0F172A; color:#CBD5E1; }
+        .it-chip.sel { border-color:var(--cf-accent); color:var(--cf-accent); font-weight:600; }
+        .it-chip.no { opacity:.5; }
+        .it-ln { padding:6px 0; border-top:1px solid #334155; font-size:12px; line-height:1.5; }
+        .it-t1, .it-t2 { table-layout:auto; min-width:940px; }
+        .it-t2 { min-width:1040px; }
+        .it-cell-inp { width:100%; min-height:26px; padding:3px 6px; font-size:12px; }
+        .it-t1 td, .it-t2 td { padding:3px 4px; }
+        .it-x { background:none; border:none; color:#64748B; cursor:pointer; font-size:12px; padding:2px 6px; }
+        .it-x:hover { color:var(--cf-danger); }
+        body.theme-light .it-k { background:#FFFFFF; border-color:#CBD5E1; }
+        body.theme-light .it-k > div { color:#0F172A; }
+        body.theme-light .it-chip { background:#F8FAFC; border-color:#CBD5E1; color:#475569; }
+        body.theme-light .it-ln { border-top-color:#E2E8F0; }
+        @media (max-width:1180px) { .it-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } }
         @media (max-width:1180px) {
             .cf-stats { grid-template-columns:repeat(3,minmax(0,1fr)); }
             .cf-wallet-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
@@ -2205,6 +2234,7 @@
                     <div class="general-subtabs">
                         <button id="gm-tab-cashflow" class="general-subtab active" type="button" onclick="switchGeneralTab('cashflow')"><i class="fa-solid fa-money-bill-transfer"></i> Cashflow Planner</button>
                         <button id="gm-tab-family" class="general-subtab" type="button" onclick="switchGeneralTab('family')"><i class="fa-solid fa-users"></i> Family's money</button>
+                        <button id="gm-tab-interest" class="general-subtab" type="button" onclick="switchGeneralTab('interest')"><i class="fa-solid fa-percent"></i> Interest plan</button>
                     </div>
                 <!-- ══════════ PERSONAL CASHFLOW PLANNER ══════════ -->
                 <div id="cf-dashboard-view" class="cf-workspace hidden space-y-4">
@@ -2454,6 +2484,60 @@
                         </div>
                     </section>
 
+                </div>
+                <!-- ══════════ INTEREST PLAN (port3 sub-tab) ══════════ -->
+                <div id="it-dashboard-view" class="it-workspace cf-workspace hidden space-y-4">
+                    <div class="cf-toolbar">
+                        <div>
+                            <div class="cf-kicker">Interest plan</div>
+                            <h3 class="text-xl font-bold text-white mt-1">แผนดอกเบี้ยเงินฝาก</h3>
+                        </div>
+                        <div class="cf-actions">
+                            <label class="cf-subtle">เพดาน/ปี <input id="it-limit" class="cf-mini-input" style="width:110px;display:inline-block;text-align:right" type="text" inputmode="decimal"></label>
+                            <label class="cf-subtle">Buffer <input id="it-buf" class="cf-mini-input" style="width:70px;display:inline-block;text-align:right" type="text" inputmode="decimal"><select id="it-bufU" class="cf-mini-input" style="width:auto;display:inline-block"><option value="%">%</option><option value="B">บาท</option></select></label>
+                            <label class="cf-subtle">USD→THB <input id="it-fx" class="cf-mini-input" style="width:80px;display:inline-block;text-align:right" type="text" inputmode="decimal"></label>
+                        </div>
+                    </div>
+
+                    <div class="it-kpis" id="it-kpis"></div>
+
+                    <section class="cf-panel">
+                        <div class="cf-panel-head"><div class="cf-title">ดอกสะสมเทียบเพดาน</div></div>
+                        <div class="it-chartbox"><canvas id="it-ch"></canvas></div>
+                    </section>
+
+                    <div class="cf-grid-2">
+                        <section class="cf-panel">
+                            <div class="cf-panel-head"><div class="cf-title">แผน 1 · ถอนเป็นก้อนระหว่างปี</div></div>
+                            <div id="it-p1"></div>
+                        </section>
+                        <section class="cf-panel">
+                            <div class="cf-panel-head"><div class="cf-title">แผน 2 · ปรับยอดฝากตั้งแต่ต้นปี</div></div>
+                            <div id="it-p2"></div>
+                        </section>
+                    </div>
+
+                    <section class="cf-panel">
+                        <div class="cf-panel-head">
+                            <div class="cf-title">รายการเงินฝาก</div>
+                            <button class="cf-btn" type="button" onclick="itPlan.add()"><i class="fa-solid fa-plus"></i> เพิ่มรายการ</button>
+                        </div>
+                        <div class="cf-table-wrap">
+                            <table class="cf-mini-table it-t1">
+                                <thead><tr><th>ธนาคาร</th><th class="num">ยอดเงิน</th><th>สกุล</th><th class="num">ดอก %/ปี</th><th>วันที่ฝาก</th><th>วันถอน</th><th>จ่ายดอก</th><th>ห้ามถอน/ลด</th><th class="num">ยอดเป็นบาท</th><th class="num">ดอกทั้งปี</th><th></th></tr></thead>
+                                <tbody id="it-tb"></tbody>
+                            </table>
+                        </div>
+                        <p class="it-note" style="margin:8px 0 0">วันที่พิมพ์ติดกันได้ เช่น 0103 = 1 มี.ค. · วันถอนว่าง = ถึงสิ้นปี · ติ๊ก "ห้ามถอน/ลด" กับบัญชีที่ต้องไม่แตะ</p>
+                    </section>
+
+                    <section class="cf-panel">
+                        <div class="cf-panel-head"><div class="cf-title">ดอกเบี้ยที่ได้รับจริง (บาท)</div></div>
+                        <p class="it-note" style="margin:0 0 8px">กรอกดอกที่เข้าบัญชีจริงในเดือนที่จ่าย ระบบใช้ยอดจริงเป็นฐาน แล้วประมาณการเฉพาะช่วงที่ยังไม่มีข้อมูล · จ่ายทุก 6 เดือนกรอกที่ มิ.ย. และ ธ.ค. เท่านั้น</p>
+                        <div class="cf-table-wrap">
+                            <table class="cf-mini-table it-t2"><thead id="it-h2h"></thead><tbody id="it-ab"></tbody></table>
+                        </div>
+                    </section>
                 </div>
                 </div><!-- /general-dashboard-view -->
             </div>
@@ -4592,37 +4676,269 @@
         if (isCashflow) applyGeneralTab();
         const activeTab = document.querySelector('.tab-content.active')?.id?.replace('tab-','') || 'dashboard';
         const titles = isCashflow
-            ? { dashboard: (state.generalTab === 'family' ? "Family's money" : 'Personal Cashflow Planner') }
+            ? { dashboard: state.generalTab === 'family' ? "Family's money" : state.generalTab === 'interest' ? 'Interest plan' : 'Personal Cashflow Planner' }
             : isSatellite
                 ? { dashboard: 'Satellite Trading Dashboard', transactions: 'Satellite Trade Ledger', wheel: 'Wheel Strategy', settings: 'Settings' }
                 : { dashboard: 'Portfolio Overview', transactions: 'Transaction Ledger', wheel: 'Wheel Strategy', settings: 'Settings' };
         const title = document.getElementById('page-title');
         if (title) title.textContent = titles[activeTab] || '';
         if (isSatellite) requestAnimationFrame(satRenderAll);
-        if (isCashflow) { requestAnimationFrame(cfRenderAll); fmRenderAll(); }
+        if (isCashflow) { requestAnimationFrame(cfRenderAll); fmRenderAll(); if (state.generalTab === 'interest' && window.itPlan) itPlan.refresh(); }
     }
 
-    // ── General page (port3) sub-tabs: Cashflow Planner | Family's money ──
+    // ── General page (port3) sub-tabs: Cashflow Planner | Family's money | Interest plan ──
     function applyGeneralTab() {
         const tab = state.generalTab || 'cashflow';
         document.getElementById('cf-dashboard-view')?.classList.toggle('hidden', tab !== 'cashflow');
         document.getElementById('fm-dashboard-view')?.classList.toggle('hidden', tab !== 'family');
+        document.getElementById('it-dashboard-view')?.classList.toggle('hidden', tab !== 'interest');
         const cfBtn = document.getElementById('gm-tab-cashflow');
         const fmBtn = document.getElementById('gm-tab-family');
+        const itBtn = document.getElementById('gm-tab-interest');
         if (cfBtn) cfBtn.className = 'general-subtab' + (tab === 'cashflow' ? ' active' : '');
         if (fmBtn) fmBtn.className = 'general-subtab' + (tab === 'family' ? ' active' : '');
+        if (itBtn) itBtn.className = 'general-subtab' + (tab === 'interest' ? ' active' : '');
     }
 
     function switchGeneralTab(tab) {
-        state.generalTab = (tab === 'family') ? 'family' : 'cashflow';
+        state.generalTab = (tab === 'family' || tab === 'interest') ? tab : 'cashflow';
         applyGeneralTab();
         const title = document.getElementById('page-title');
         if (title && state.currentPort === 'port3') {
-            title.textContent = state.generalTab === 'family' ? "Family's money" : 'Personal Cashflow Planner';
+            title.textContent = state.generalTab === 'family' ? "Family's money" : state.generalTab === 'interest' ? 'Interest plan' : 'Personal Cashflow Planner';
         }
         if (state.generalTab === 'family') fmRenderAll();
+        else if (state.generalTab === 'interest') { if (window.itPlan) itPlan.refresh(); }
         else cfRenderAll();
     }
+
+    // ── Interest plan (แผนดอกเบี้ยเงินฝาก) — self-contained module, localStorage ──
+    window.itPlan = (function () {
+        const KEY = "interest-tracker-v4";
+        const M = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+        const NEXT = new Date().getFullYear() + 1;
+        const DEF = [
+            { bank: "Clicx", amt: 1000000, cur: "THB", fx: 1, rate: 2, start: "", end: NEXT + "-08-18", pay: "M", lock: false, act: {} },
+            { bank: "Thai Credit", amt: 500000, cur: "THB", fx: 1, rate: 1.6, start: "", end: "", pay: "H", lock: false, act: {} },
+            { bank: "Dime", amt: 10000, cur: "THB", fx: 1, rate: 3, start: "", end: "", pay: "H", lock: false, act: {} },
+            { bank: "Dime FCD", amt: 2000, cur: "USD", fx: 35, rate: 4.5, start: "", end: "", pay: "H", lock: true, act: {} },
+            { bank: "General", amt: 80000, cur: "THB", fx: 1, rate: 1.25, start: "", end: "", pay: "M", lock: true, act: {} }
+        ];
+        let S = { year: NEXT, limit: 20000, buf: 5, bufU: "%", fx: 35, rows: DEF };
+        try { const t = localStorage.getItem(KEY); if (t) { const p = JSON.parse(t); if (p && p.rows) { S = p; S.year = NEXT; } } } catch (e) {}
+        let pick = null, p2new = [], chart = null;
+        const $ = id => document.getElementById(id);
+        const U = (y, m, d) => Date.UTC(y, m, d);
+        const fmt = n => Math.round(n).toLocaleString("en-US");
+        const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+        const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)) } catch (e) {} };
+        const has = v => v !== "" && v != null && !isNaN(v);
+        const N_ = () => (U(S.year + 1, 0, 1) - U(S.year, 0, 1)) / 864e5;
+        const idx = s => Math.round((Date.parse(s) - U(S.year, 0, 1)) / 864e5);
+        const ms = m => (U(S.year, m, 1) - U(S.year, 0, 1)) / 864e5;
+        const dl = iso => { const s = iso.split("-"); return +s[2] + " " + M[+s[1] - 1] };
+        const disp = iso => iso ? iso.slice(8) + "/" + iso.slice(5, 7) + (+iso.slice(0, 4) !== S.year ? "/" + iso.slice(0, 4) : "") : "";
+
+        function span(r, N) {
+            const a = Math.min(Math.max(r.start ? idx(r.start) : 0, 0), N);
+            const b = Math.min(Math.max(r.end ? idx(r.end) : N, 0), N);
+            return [a, Math.max(a, b)];
+        }
+
+        function calc(rows) {
+            const N = N_(), labels = [];
+            for (let i = 0; i < N; i++) labels.push(new Date(U(S.year, 0, 1) + i * 864e5).toISOString().slice(0, 10));
+            const tot = new Array(N).fill(0), out = []; let last = -1, actSum = 0;
+            rows.forEach(r => {
+                const thb = (+r.amt || 0) * (r.cur === "USD" ? (+S.fx || 0) : 1), dd = thb * (+r.rate || 0) / 36500;
+                const [a, b] = span(r, N);
+                const d = new Array(N).fill(0); for (let i = a; i < b; i++) d[i] = dd;
+                const P = r.pay === "H" ? [[0, 6], [6, 12]] : [...Array(12)].map((_, m) => [m, m + 1]);
+                let rt = 0;
+                P.forEach(([m0, m1]) => {
+                    const s = ms(m0), e = ms(m1), av = r.act && r.act[m1];
+                    let est = 0; for (let i = s; i < e; i++) est += d[i];
+                    if (has(av)) {
+                        for (let i = s; i < e; i++) d[i] = est > 0 ? d[i] * av / est : av / (e - s);
+                        last = Math.max(last, e - 1); actSum += +av; rt += +av;
+                    } else rt += est;
+                });
+                for (let i = 0; i < N; i++) tot[i] += d[i];
+                out.push({ thb, tot: rt });
+            });
+            let c = 0; const cum = tot.map(v => c += v);
+            return { labels, cum, N, last, rows: out, total: cum[N - 1] || 0, actSum };
+        }
+        function target() { const L = +S.limit || 0; return L - (S.bufU === "%" ? L * (+S.buf || 0) / 100 : (+S.buf || 0)) }
+
+        function plan1(base, T) {
+            const N = base.N, E = base.total - T, now = new Date();
+            const ti = Math.floor((U(now.getFullYear(), now.getMonth(), now.getDate()) - U(S.year, 0, 1)) / 864e5);
+            if (E <= 0) return { html: `<div class="it-ok">✓ ประมาณการต่ำกว่าเป้า ไม่ต้องถอน (เหลือ ${fmt(-E)})</div>` };
+            const c0 = Math.max(ti + 1, 0);
+            if (c0 >= N) return { html: `<div class="it-bad">ปีนี้สิ้นสุดแล้ว ประมาณการเกินเป้า ${fmt(E)} ถอนตอนนี้ไม่ช่วยแล้ว</div>` };
+            const cands = [c0]; for (let m = 1; m < 12; m++) if (ms(m) > c0) cands.push(ms(m));
+            const alloc = d => {
+                const list = S.rows.map((r, i) => ({ r, i, thb: base.rows[i].thb, rate: +r.rate || 0 }))
+                    .filter(o => !o.r.lock && o.thb > 0 && o.rate > 0)
+                    .map(o => { const [a, b] = span(o.r, N); return { ...o, a, b, per: o.rate / 36500 * Math.max(b - d, 0) } })
+                    .filter(o => o.a <= d && o.b > d && o.per > 0)
+                    .sort((x, y) => y.rate - x.rate);
+                let need = E; const lumps = [];
+                for (const o of list) {
+                    if (need <= 0.5) break;
+                    const W = Math.min(o.thb, Math.ceil(need / o.per / 1000) * 1000);
+                    lumps.push({ o, W, sv: W * o.per }); need -= W * o.per;
+                }
+                return { d, lumps, ok: need <= 0.5, sum: lumps.reduce((a, x) => a + x.W, 0), saved: lumps.reduce((a, x) => a + x.sv, 0) };
+            };
+            const A = cands.map(alloc);
+            let sel = A.find(a => a.d === pick);
+            if (!sel) sel = [...A].reverse().find(a => a.ok) || A[0];
+            let h = `<div class="it-note">ประมาณการเกินเป้า <b class="it-bad">${fmt(E)}</b> ต้องถอนเป็นก้อน เลือกวันที่ถอน:</div><div class="it-chips">`;
+            h += A.map(a => `<span class="it-chip ${a.d === sel.d ? "sel" : ""} ${a.ok ? "" : "no"}" data-d="${a.d}">${dl(base.labels[a.d])}: ${a.ok ? "ถอน " + fmt(a.sum) : "ไม่พอ"}</span>`).join("") + `</div>`;
+            if (!sel.ok) h += `<div class="it-bad">ถอนจากบัญชีที่ถอนได้ทั้งหมดแล้วยังไม่พอ (ขาดอีก ${fmt(E - sel.saved)})</div>`;
+            if (!sel.lumps.length) h += `<div class="it-bad">ไม่มีบัญชีที่ถอนได้ ณ วันนี้</div>`;
+            sel.lumps.forEach(x => {
+                const r = x.o.r, amt = r.cur === "USD" ? `${fmt(x.W / (+S.fx || 1))} USD (${fmt(x.W)})` : `${fmt(x.W)}`;
+                h += `<div class="it-ln">ถอนก้อนเดียวจาก <b>${esc(r.bank)}</b> ${amt} วันที่ <b>${dl(base.labels[sel.d])}</b> <span class="it-mute">(ดอกที่ไม่เกิด ≈ ${fmt(x.sv)})</span></div>`;
+            });
+            h += `<div class="it-note">ดอกทั้งปีหลังถอน ≈ ${fmt(base.total - sel.saved)} · Dime FCD และ General ไม่ถูกแตะ</div>`;
+            const rows2 = S.rows.concat(sel.lumps.map(x => ({ amt: -x.W, cur: "THB", fx: 1, rate: x.o.rate, start: base.labels[sel.d], end: x.o.r.end, pay: "M", lock: false, act: {} })));
+            return { html: h, after: calc(rows2).cum };
+        }
+
+        function plan2(base, T) {
+            const N = N_();
+            const est = calc(S.rows.map(r => ({ ...r, act: {} })));
+            p2new = S.rows.map(r => +r.amt || 0);
+            if (est.total <= T) return { html: `<div class="it-ok">✓ ยอดปัจจุบันประมาณการ ${fmt(est.total)} ต่ำกว่าเป้า ไม่ต้องปรับ</div>` };
+            let need = est.total - T, saved = 0;
+            const list = S.rows.map((r, i) => {
+                const [a, b] = span(r, N), fx = r.cur === "USD" ? (+S.fx || 0) : 1;
+                return { r, i, rate: +r.rate || 0, per: fx * (+r.rate || 0) / 36500 * (b - a), step: r.cur === "USD" ? 100 : 1000 };
+            }).filter(o => !o.r.lock && o.per > 0 && (+o.r.amt || 0) > 0).sort((x, y) => y.rate - x.rate);
+            let h = `<div class="it-note">ประมาณการทั้งปี ${fmt(est.total)} เกินเป้า <b class="it-bad">${fmt(need)}</b> ลดยอดฝากเป็นก้อนจากบัญชีดอกสูงสุดก่อน:</div>`;
+            const cuts = [];
+            for (const o of list) {
+                if (need <= 0.5) break;
+                const bal = +o.r.amt, dAmt = Math.min(bal, Math.ceil(need / o.per / o.step) * o.step);
+                cuts.push({ o, dAmt }); p2new[o.i] = bal - dAmt; need -= dAmt * o.per; saved += dAmt * o.per;
+            }
+            cuts.forEach(({ o, dAmt }) => { const r = o.r; h += `<div class="it-ln"><b>${esc(r.bank)}</b>: ${fmt(r.amt)} → <b>${fmt(p2new[o.i])}</b> ${r.cur} <span class="it-mute">(ลด ${fmt(dAmt)} ${r.cur})</span></div>` });
+            if (need > 0.5) h += `<div class="it-bad">ลดจากบัญชีที่ลดได้ทั้งหมดแล้วยังไม่พอ (ขาดอีก ${fmt(need)})</div>`;
+            h += `<div class="it-note">ดอกทั้งปีหลังปรับ ≈ ${fmt(est.total - saved)} · ทำง่ายแต่เสี่ยง ถ้าดอกเบี้ยลดระหว่างปีจะใช้เพดานไม่เต็ม</div>`;
+            h += `<div style="margin-top:10px"><button class="cf-btn" id="it-apply2">ใช้ยอดนี้กับตาราง</button></div>`;
+            return { html: h };
+        }
+
+        function chartVisible() { const v = $("it-dashboard-view"); return v && !v.classList.contains("hidden"); }
+
+        function update() {
+            const b = calc(S.rows), T = target(), L = +S.limit || 0;
+            S.rows.forEach((r, i) => {
+                $("thb" + i).textContent = fmt(b.rows[i].thb); $("int" + i).textContent = fmt(b.rows[i].tot);
+                for (let m = 1; m <= 12; m++) { $(`a${i}_${m}`).disabled = r.pay === "H" && m !== 6 && m !== 12; }
+            });
+            const rem = T - b.total;
+            $("it-kpis").innerHTML = `<div class="it-k"><span>ประมาณการทั้งปี</span><div class="${rem < 0 ? "it-bad" : "it-ok"}">${fmt(b.total)}</div></div>
+                <div class="it-k"><span>ได้รับจริงแล้ว</span><div>${fmt(b.actSum)}</div></div>
+                <div class="it-k"><span>เป้าหมาย (เพดาน − buffer)</span><div>${fmt(T)}</div></div>
+                <div class="it-k"><span>${rem < 0 ? "เกินเป้า" : "เหลือก่อนถึงเป้า"}</span><div class="${rem < 0 ? "it-bad" : "it-ok"}">${fmt(Math.abs(rem))}</div></div>`;
+            const p1 = plan1(b, T), p2 = plan2(b, T);
+            $("it-p1").innerHTML = p1.html; $("it-p2").innerHTML = p2.html;
+            document.querySelectorAll("#it-dashboard-view .it-chip").forEach(c => c.onclick = () => { pick = +c.dataset.d; update(); });
+            const ap = $("it-apply2"); if (ap) ap.onclick = () => { S.rows.forEach((r, i) => { if (p2new[i] != null) r.amt = p2new[i]; }); build(); update(); };
+            if (chartVisible()) {
+                const n = b.labels.length, la = b.last, th = chartTheme();
+                const ds = [
+                    { label: "ดอกสะสม (จริง)", data: b.cum.map((v, i) => i <= la ? v : null), borderColor: "#14B8A6", borderWidth: 2.5 },
+                    { label: "ประมาณการ", data: b.cum.map((v, i) => i >= la ? v : null), borderColor: "#14B8A6", borderDash: [5, 4], borderWidth: 2 },
+                    { label: "เพดาน " + fmt(L), data: Array(n).fill(L), borderColor: "#F87171", borderDash: [6, 4], borderWidth: 1.5 },
+                    { label: "เป้าหมาย " + fmt(T), data: Array(n).fill(T), borderColor: "#F59E0B", borderDash: [2, 3], borderWidth: 1.5 }
+                ];
+                if (p1.after) ds.push({ label: "หลังทำตามแผน 1", data: p1.after, borderColor: "#34D399", borderWidth: 2 });
+                ds.forEach(d => { d.pointRadius = 0; d.tension = 0; d.backgroundColor = d.borderColor; });
+                if (!chart) {
+                    chart = new Chart($("it-ch"), { type: "line", data: { labels: b.labels, datasets: ds }, options: { responsive: true, maintainAspectRatio: false, animation: false, interaction: { mode: "index", intersect: false },
+                        scales: { x: { ticks: { autoSkip: false, maxRotation: 0, color: th.axis, callback(v) { const d = this.getLabelForValue(v); return d.slice(8) === "01" ? M[+d.slice(5, 7) - 1] : ""; } }, grid: { display: false } },
+                            y: { beginAtZero: true, ticks: { color: th.axis, callback: v => fmt(v) }, grid: { color: th.grid }, title: { display: true, text: "ดอกสะสม", color: th.axis } } },
+                        plugins: { legend: { labels: { color: th.label } }, tooltip: { callbacks: { label: x => x.dataset.label + ": " + fmt(x.parsed.y) } } } } });
+                } else {
+                    chart.data.labels = b.labels; chart.data.datasets = ds; const o = chart.options;
+                    o.scales.x.ticks.color = th.axis; o.scales.y.ticks.color = th.axis; o.scales.y.grid.color = th.grid; o.scales.y.title.color = th.axis; o.plugins.legend.labels.color = th.label; chart.update("none");
+                }
+            }
+            save();
+        }
+
+        function numInp(o, k) {
+            const e = document.createElement("input"); e.type = "text"; e.inputMode = "decimal"; e.className = "cf-mini-input it-cell-inp";
+            e.value = has(o[k]) ? Number(o[k]).toLocaleString("en-US", { maximumFractionDigits: 2 }) : "";
+            e.oninput = () => {
+                const raw = e.value.replace(/[^\d.]/g, ""), parts = raw.split(".");
+                const ip = (parts[0] || "").replace(/^0+(?=\d)/, "").replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+                e.value = parts.length > 1 ? ip + "." + parts.slice(1).join("").slice(0, 2) : ip;
+                const v = parseFloat(raw); o[k] = isNaN(v) ? null : v; update();
+            };
+            return e;
+        }
+        function parseD(s) {
+            const m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})(?:[\/\-.](\d{2,4}))?$/) || s.match(/^(\d{2})(\d{2})(\d{4})?$/);
+            if (!m) return "";
+            const d = +m[1], mo = +m[2]; let y = m[3] ? +m[3] : S.year;
+            if (m[3] && m[3].length === 2) y += 2000; if (y > 2400) y -= 543;
+            const t = new Date(U(y, mo - 1, d));
+            if (t.getUTCDate() !== d || t.getUTCMonth() !== mo - 1) return "";
+            return t.toISOString().slice(0, 10);
+        }
+        function dateInp(o, k) {
+            const e = document.createElement("input"); e.type = "text"; e.inputMode = "numeric"; e.placeholder = "วว/ดด"; e.className = "cf-mini-input it-cell-inp"; e.value = disp(o[k]);
+            e.oninput = () => {
+                let v = e.value;
+                if (!/[\/\-.]/.test(v)) { const g = v.replace(/\D/g, "").slice(0, 8); v = g.length > 4 ? g.slice(0, 2) + "/" + g.slice(2, 4) + "/" + g.slice(4) : g.length > 2 ? g.slice(0, 2) + "/" + g.slice(2) : g; }
+                e.value = v;
+                if (v === "") o[k] = ""; else { const p = parseD(v); if (p) o[k] = p; }
+                update();
+            };
+            e.onchange = () => { e.value = disp(o[k]); };
+            return e;
+        }
+        function build() {
+            const tb = $("it-tb"), ab = $("it-ab"); tb.innerHTML = ab.innerHTML = "";
+            $("it-h2h").innerHTML = "<tr><th style='width:110px'>บัญชี</th>" + M.map(m => `<th style="text-align:right">${m}</th>`).join("") + "</tr>";
+            S.rows.forEach((r, i) => {
+                r.act = r.act || {};
+                const tr = document.createElement("tr"), cell = (n, c) => { const td = document.createElement("td"); if (n) td.appendChild(n); if (c) td.className = c; tr.appendChild(td); return td; };
+                const bk = document.createElement("input"); bk.type = "text"; bk.className = "cf-mini-input it-cell-inp"; bk.value = r.bank; bk.oninput = () => { r.bank = bk.value; $("nm" + i).textContent = r.bank || "-"; update(); }; cell(bk);
+                cell(numInp(r, "amt"));
+                const cu = document.createElement("select"); cu.className = "cf-mini-input it-cell-inp"; cu.innerHTML = "<option>THB</option><option>USD</option>"; cu.value = r.cur;
+                cu.onchange = () => { r.cur = cu.value; build(); update(); }; cell(cu);
+                cell(numInp(r, "rate")); cell(dateInp(r, "start")); cell(dateInp(r, "end"));
+                const py = document.createElement("select"); py.className = "cf-mini-input it-cell-inp"; py.innerHTML = "<option value='M'>รายเดือน</option><option value='H'>ทุก 6 เดือน</option>"; py.value = r.pay || "M"; py.onchange = () => { r.pay = py.value; update(); }; cell(py);
+                const lk = document.createElement("input"); lk.type = "checkbox"; lk.checked = !!r.lock; lk.onchange = () => { r.lock = lk.checked; update(); }; cell(lk).style.textAlign = "center";
+                cell(null, "num").id = "thb" + i; const t = cell(null, "num"); t.id = "int" + i; t.style.fontWeight = 600;
+                const x = document.createElement("button"); x.className = "it-x"; x.textContent = "✕"; x.onclick = () => { S.rows.splice(i, 1); build(); update(); }; cell(x);
+                tb.appendChild(tr);
+                const ar = document.createElement("tr"), nt = document.createElement("td"); nt.id = "nm" + i; nt.textContent = r.bank || "-"; ar.appendChild(nt);
+                for (let m = 1; m <= 12; m++) { const td = document.createElement("td"), e = numInp(r.act, m); e.id = `a${i}_${m}`; td.appendChild(e); ar.appendChild(td); }
+                ab.appendChild(ar);
+            });
+        }
+        function setControls() { $("it-limit").value = S.limit; $("it-buf").value = S.buf; $("it-fx").value = S.fx; $("it-bufU").value = S.bufU; }
+        function init() {
+            setControls();
+            $("it-limit").oninput = e => { S.limit = parseFloat(e.target.value.replace(/,/g, "")) || 0; update(); };
+            $("it-buf").oninput = e => { S.buf = parseFloat(e.target.value.replace(/,/g, "")) || 0; update(); };
+            $("it-fx").oninput = e => { S.fx = parseFloat(e.target.value.replace(/,/g, "")) || 0; update(); };
+            $("it-bufU").onchange = e => { S.bufU = e.target.value; update(); };
+            build(); update();
+        }
+        function refresh() { build(); update(); }
+        function add() { S.rows.push({ bank: "", amt: null, cur: "THB", fx: 1, rate: null, start: "", end: "", pay: "M", lock: false, act: {} }); build(); update(); }
+        init();
+        return { init, refresh, add };
+    })();
 
     async function satExecutionFx(date, currency, saved={}) {
         if (currency === 'THB') {
