@@ -1417,6 +1417,42 @@
         body.theme-light .cf-mini-input { color:#0F172A; }
         body.theme-light .cf-mini-input:focus { background:#FFFFFF; }
         body.theme-light .cf-mini-input[type="date"] { color-scheme:light; }
+        /* ── Family's money ── */
+        .fm-seg { display:inline-flex; gap:3px; padding:3px; border:1px solid #334155; border-radius:8px; background:rgba(15,23,42,.5); }
+        .fm-seg button { border:0; background:transparent; color:#94A3B8; font-size:11px; font-weight:700; padding:6px 14px; border-radius:6px; cursor:pointer; }
+        .fm-seg button:hover { color:#F8FAFC; }
+        .fm-seg button.active { background:#14B8A6; color:#062B27; }
+        .fm-table { width:100%; border-collapse:collapse; font-size:12px; min-width:900px; }
+        .fm-table th { padding:8px; color:#64748B; font-size:9px; font-weight:800; text-transform:uppercase; letter-spacing:.07em; text-align:left; border-bottom:1px solid #334155; white-space:nowrap; }
+        .fm-table td { padding:7px 8px; color:#CBD5E1; border-bottom:1px dashed rgba(71,85,105,.35); white-space:nowrap; }
+        .fm-table td.desc { white-space:normal; color:#94A3B8; min-width:140px; }
+        .fm-table th.num, .fm-table td.num { text-align:right; font-variant-numeric:tabular-nums; }
+        .fm-table tbody tr:hover { background:rgba(148,163,184,.05); }
+        .fm-table tfoot td { padding:9px 8px 2px; color:#F8FAFC; font-weight:800; border-top:1px solid #334155; border-bottom:none; }
+        .fm-neg { color:#F87171; }
+        .fm-tag { display:inline-block; margin-left:6px; padding:1px 6px; border-radius:4px; font-size:9px; font-weight:800; background:rgba(20,184,166,.14); color:#5EEAD4; }
+        .fm-holder { font-weight:700; }
+        .fm-holder.new { color:#FCD34D; }
+        .fm-holder.nine { color:#5EEAD4; }
+        .fm-matrix th, .fm-matrix td { white-space:nowrap; }
+        .fm-matrix tfoot td, .fm-matrix tfoot th { color:#F8FAFC; font-weight:800; }
+        .fm-matrix td.lbl { color:#CBD5E1; font-weight:700; padding-left:6px; }
+        .fm-bar { position:relative; height:10px; border-radius:99px; background:#1E293B; overflow:hidden; }
+        .fm-bar span { position:absolute; top:0; bottom:0; left:0; border-radius:inherit; }
+        .fm-bar .proj { background:rgba(245,158,11,.5); }
+        .fm-bar .recv { background:#14B8A6; }
+        .fm-bar.over .proj { background:rgba(248,113,113,.55); }
+        .fm-bar.over .recv { background:#F87171; }
+        .fm-mini-sel { width:100%; background:transparent; border:1px solid transparent; border-radius:5px; color:#E2E8F0; font-size:11px; padding:5px 3px; outline:none; }
+        .fm-mini-sel:hover { border-color:#475569; }
+        .fm-mini-sel option { background:#0F172A; }
+        .cf-mini-input.fm-auto { opacity:.75; cursor:not-allowed; }
+        .fm-stat-click { cursor:default; }
+        body.theme-light .fm-table td, body.theme-light .fm-matrix td.lbl { color:#334155; }
+        body.theme-light .fm-table tfoot td, body.theme-light .fm-matrix tfoot td, body.theme-light .fm-matrix tfoot th { color:#0F172A; }
+        body.theme-light .fm-seg { background:#FFFFFF; border-color:#CBD5E1; }
+        body.theme-light .fm-bar { background:#E2E8F0; }
+        @media (max-width: 900px) { #fm-stats { grid-template-columns:repeat(2,minmax(0,1fr)); } }
         body.theme-light .cf-mini-table td { border-bottom-color:rgba(148,163,184,.4); }
         body.theme-light .cf-mini-table tfoot td { border-top-color:#CBD5E1; }
         .cf-badge { display:inline-flex; align-items:center; justify-content:center; padding:3px 7px; border-radius:4px; font-size:9px; font-weight:800; }
@@ -2243,19 +2279,136 @@
                     </section>
                 </div>
                 <!-- ══════════ FAMILY'S MONEY (port3 sub-tab) ══════════ -->
-                <div id="fm-dashboard-view" class="fm-workspace hidden space-y-4">
+                <div id="fm-dashboard-view" class="fm-workspace cf-workspace hidden space-y-4">
                     <div class="cf-toolbar">
                         <div>
                             <div class="cf-kicker">Family's money</div>
-                            <h3 class="text-xl font-bold text-white mt-1">Loan Tracking</h3>
+                            <h3 class="text-xl font-bold text-white mt-1">Parents' cash held in Nine &amp; New's accounts</h3>
+                        </div>
+                        <div class="cf-actions">
+                            <span id="fm-sync-status" class="cf-subtle"></span>
+                            <button class="cf-btn" type="button" onclick="fmRefresh()"><i class="fa-solid fa-rotate"></i> Refresh from Sheet</button>
                         </div>
                     </div>
 
+                    <!-- Summary boxes (Loan remaining = top-left) -->
+                    <div class="cf-stats fm-stats" id="fm-stats"></div>
+
+                    <section class="cf-panel" id="fm-panel-owners">
+                        <div class="cf-panel-head">
+                            <div>
+                                <h4 class="cf-title">Whose money is where</h4>
+                                <div class="cf-subtle">SUMIFS of Amount by account holder × money owner. "Loan payment (Nine's condo)" rows are counted as Nine's own money (repaid loan), not Mom's.</div>
+                            </div>
+                        </div>
+                        <div class="cf-table-wrap">
+                            <table class="cf-mini-table fm-matrix">
+                                <thead id="fm-matrix-head"></thead>
+                                <tbody id="fm-matrix-body"></tbody>
+                                <tfoot id="fm-matrix-foot"></tfoot>
+                            </table>
+                        </div>
+                    </section>
+
+                    <!-- Main table -->
+                    <section class="cf-panel" id="fm-panel-table">
+                        <div class="cf-panel-head">
+                            <div>
+                                <h4 class="cf-title">Deposits held for family</h4>
+                                <div class="cf-subtle">Read from the "Family's money" sheet, A1:I (edit in the sheet, then Refresh).</div>
+                            </div>
+                            <div class="fm-seg" id="fm-view-seg">
+                                <button type="button" data-v="Nine" onclick="fmSetView('Nine')">Nine</button>
+                                <button type="button" data-v="New" onclick="fmSetView('New')">New</button>
+                                <button type="button" data-v="Total" onclick="fmSetView('Total')">Total</button>
+                            </div>
+                        </div>
+                        <div class="cf-table-wrap">
+                            <table class="fm-table">
+                                <thead><tr><th>Account</th><th>Bank</th><th>Account No.</th><th>Money of</th><th>Description</th><th>Interest term</th><th class="num">Amount (฿)</th><th class="num">Rate</th><th class="num">Interest (฿)</th></tr></thead>
+                                <tbody id="fm-table-body"></tbody>
+                                <tfoot id="fm-table-foot"></tfoot>
+                            </table>
+                        </div>
+                        <div id="fm-table-empty" class="cf-empty">No rows yet — check the sheet name "Family's money" and Refresh.</div>
+                    </section>
+
+                    <!-- Transaction movement -->
+                    <section class="cf-panel" id="fm-panel-moves">
+                        <div class="cf-panel-head">
+                            <div>
+                                <h4 class="cf-title">Transaction movement</h4>
+                                <div class="cf-subtle">Log of when and whose money moved from which account to which. Saved to the sheet from row 41 (A41:H). Log only — it does not change the Amount column.</div>
+                            </div>
+                            <button class="cf-btn" type="button" onclick="fmAddMove()"><i class="fa-solid fa-plus"></i> Add movement</button>
+                        </div>
+                        <div class="cf-table-wrap">
+                            <table class="cf-mini-table fm-moves">
+                                <colgroup><col style="width:12%"><col style="width:9%"><col style="width:9%"><col style="width:13%"><col style="width:9%"><col style="width:13%"><col style="width:12%"><col style="width:18%"><col style="width:5%"></colgroup>
+                                <thead><tr><th>Date</th><th>Money of</th><th>From</th><th>From bank</th><th>To</th><th>To bank</th><th class="num">Amount (฿)</th><th>Note</th><th></th></tr></thead>
+                                <tbody id="fm-moves-tbody"></tbody>
+                                <tfoot><tr><td colspan="6">Total moved</td><td class="num" id="fm-moves-total">฿0</td><td colspan="2"></td></tr></tfoot>
+                            </table>
+                        </div>
+                        <div id="fm-moves-empty" class="cf-empty">No movements yet — click Add movement.</div>
+                        <datalist id="fm-bank-list"></datalist>
+                    </section>
+
+                    <!-- Interest tracking -->
+                    <section class="cf-panel" id="fm-panel-interest">
+                        <div class="cf-panel-head">
+                            <div>
+                                <h4 class="cf-title">Interest tracking — yearly limit</h4>
+                                <div class="cf-subtle">Keep total deposit interest (all accounts) under the limit. Projected = received + scheduled (unticked) + estimated accounts that are switched on. Saved in the sheet from column S.</div>
+                            </div>
+                            <div class="cf-actions">
+                                <label class="cf-subtle">Year <input id="fm-int-year" class="cf-mini-input" style="width:70px;display:inline-block;text-align:center" type="number" onchange="fmSetIntYear(this.value)"></label>
+                                <label class="cf-subtle">Limit ฿ <input id="fm-int-limit" class="cf-mini-input" style="width:100px;display:inline-block;text-align:right" type="text" inputmode="decimal" oninput="cfFormatAmount(this); fmSetLimit(this)"></label>
+                            </div>
+                        </div>
+                        <div class="cf-stats" id="fm-int-stats"></div>
+                        <div class="fm-bar-wrap">
+                            <div class="fm-bar" id="fm-int-bar"><span class="proj"></span><span class="recv"></span></div>
+                            <div class="cf-subtle" id="fm-int-msg" style="margin-top:6px"></div>
+                        </div>
+                        <div class="cf-grid-2" style="margin-top:14px">
+                            <div>
+                                <div class="cf-panel-head" style="margin-bottom:8px">
+                                    <div class="cf-title" style="font-size:12px">Estimate by account</div>
+                                    <button class="cf-btn" type="button" onclick="fmAddEst()"><i class="fa-solid fa-plus"></i> Add</button>
+                                </div>
+                                <div class="cf-table-wrap">
+                                    <table class="cf-mini-table">
+                                        <colgroup><col style="width:24%"><col style="width:22%"><col style="width:13%"><col style="width:11%"><col style="width:8%"><col style="width:17%"><col style="width:5%"></colgroup>
+                                        <thead><tr><th>Bank</th><th class="num">Balance</th><th class="num">Rate %</th><th class="num">Months</th><th>On</th><th class="num">Est. (฿)</th><th></th></tr></thead>
+                                        <tbody id="fm-est-tbody"></tbody>
+                                        <tfoot><tr><td colspan="5">Total estimated</td><td class="num" id="fm-est-total">฿0</td><td></td></tr></tfoot>
+                                    </table>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="cf-panel-head" style="margin-bottom:8px">
+                                    <div class="cf-title" style="font-size:12px">Interest received / scheduled</div>
+                                    <button class="cf-btn" type="button" onclick="fmAddLog()"><i class="fa-solid fa-plus"></i> Add</button>
+                                </div>
+                                <div class="cf-table-wrap">
+                                    <table class="cf-mini-table">
+                                        <colgroup><col style="width:9%"><col style="width:22%"><col style="width:20%"><col style="width:20%"><col style="width:24%"><col style="width:5%"></colgroup>
+                                        <thead><tr><th>Got</th><th>Date</th><th>Bank</th><th class="num">Amount (฿)</th><th>Note</th><th></th></tr></thead>
+                                        <tbody id="fm-log-tbody"></tbody>
+                                        <tfoot><tr><td colspan="3">Received (ticked)</td><td class="num" id="fm-log-total">฿0</td><td colspan="2"></td></tr></tfoot>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Loan details -->
                     <section class="cf-panel" id="fm-panel-loans">
                         <div class="cf-panel-head">
                             <div>
                                 <h4 class="cf-title">Loan Repayment Tracker</h4>
-                                <div class="cf-subtle">Loans borrowed from Mom — principal, repayments held in your bank, repayments sent to Mom, and what's left.</div>
+                                <div class="cf-subtle">Loans borrowed from Mom. "In my bank" is auto-summed from sheet rows described "Loan payment (&lt;loan name&gt;)"; edit it by hand only if no row matches.</div>
                             </div>
                             <button class="cf-btn" type="button" onclick="fmAddLoan()"><i class="fa-solid fa-plus"></i> Add loan</button>
                         </div>
@@ -5410,14 +5563,65 @@
         cfApplyPanelCollapsed();
     }
 
-    // ── Family's money: loan repayment tracking ─────────────────────
-    // FM_LOANS_KEY: [{ id, loan, principal, inBank, toMom }]
-    // Remaining is computed = principal - (inBank + toMom).
-    // Syncs to the "Family's money" sheet tab, region M1:Q
-    // (row 1 headers: loan, principal, inBank, toMom, LeftAmount;
-    // row 2+ data) via family_read / family_write.
+    // ── Family's money ───────────────────────────────────────────────
+    // Sheet "Family's money" layout (Sheet = source of truth for A:I):
+    //   A1:I39   deposits table (read-only in the app): Account, Bank, Account No.,
+    //            From, Description, Interest term, Amount, Interest rate, Interest
+    //   A40/A41  "Transaction movement" title / headers, data from row 42 (A:H)
+    //   M1:Q     loans (loan, principal, inBank, toMom, LeftAmount)
+    //   S1:X     interest estimate by account
+    //   Z1:AD    interest received / scheduled log
+    //   AF1:AF2  yearly interest limit
+    // Local cache: FM_LOANS_KEY (loans) + FM_DATA_KEY (everything else).
     const FM_LOANS_KEY = 'family_loans_v1';
+    const FM_DATA_KEY = 'family_data_v1';
+    const FM_OWNERS = ['Mom', 'Dad', 'Nine', 'New'];
+    const FM_HOLDERS = ['Nine', 'New'];
+    let fmView = 'Nine';
+    let fmIntYear = new Date().getFullYear();
+    let fmPulled = false;
 
+    function fmUid(p) { return `${p}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`; }
+    function fmMoney(v, d = 0) {
+        if (typeof balancesHidden !== 'undefined' && balancesHidden) return '฿••••';
+        return satMoney(v, 'THB', d);
+    }
+    function fmNorm(s) { return String(s || '').replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim().toLowerCase(); }
+
+    // ── data cache ──
+    function fmData() {
+        try {
+            const d = JSON.parse(localStorage.getItem(FM_DATA_KEY) || '{}');
+            return {
+                rows: Array.isArray(d.rows) ? d.rows : [],
+                moves: Array.isArray(d.moves) ? d.moves : [],
+                intEst: Array.isArray(d.intEst) ? d.intEst : [],
+                intLog: Array.isArray(d.intLog) ? d.intLog : [],
+                limit: satNumber(d.limit) > 0 ? satNumber(d.limit) : 20000
+            };
+        } catch (e) { return { rows: [], moves: [], intEst: [], intLog: [], limit: 20000 }; }
+    }
+    function fmSaveData(d) { localStorage.setItem(FM_DATA_KEY, JSON.stringify(d)); }
+    function fmMutate(fn) { const d = fmData(); fn(d); fmSaveData(d); fmQueuePush(); return d; }
+
+    // ── ownership logic ──
+    // "Loan payment (Nine's condo)" = Mom's money repaid into Nine's account → owner becomes Nine.
+    function fmIsLoanPay(r) { return /loan payment\s*\(/i.test(String(r.desc || '')); }
+    function fmOwner(r) {
+        const m = String(r.desc || '').match(/loan payment\s*\(\s*([A-Za-z]+)/i);
+        if (m) return m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase();
+        return String(r.from || '').trim() || '—';
+    }
+    function fmValidRows(rows) { return rows.filter(r => String(r.account || '').trim()); }
+    function fmSumifs(rows, holder, owner) {
+        return rows.reduce((s, r) => {
+            if (holder !== 'Total' && String(r.account).trim() !== holder) return s;
+            if (owner != null && fmOwner(r) !== owner) return s;
+            return s + satNumber(r.amount);
+        }, 0);
+    }
+
+    // ── loans (M1:Q) ──
     function fmLoanRows() {
         try {
             const raw = JSON.parse(localStorage.getItem(FM_LOANS_KEY) || '[]');
@@ -5431,29 +5635,35 @@
             }));
         } catch (error) { return []; }
     }
+    function fmSaveLoans(rows) { localStorage.setItem(FM_LOANS_KEY, JSON.stringify(rows)); }
 
-    function fmSaveLoans(rows) {
-        localStorage.setItem(FM_LOANS_KEY, JSON.stringify(rows));
+    // inBank is auto-summed from rows described "Loan payment (<loan name>)"; manual value is the fallback.
+    function fmLoanCalc(row, rows) {
+        const name = fmNorm(row.loan);
+        let auto = false, inBank = row.inBank;
+        if (name) {
+            const needle = `loan payment (${name})`;
+            const matched = (rows || []).filter(r => fmNorm(r.desc).includes(needle));
+            if (matched.length) { auto = true; inBank = matched.reduce((s, r) => s + satNumber(r.amount), 0); }
+        }
+        return { inBank, auto, remaining: Math.max(0, row.principal - (inBank + row.toMom)) };
     }
-
-    function fmRemaining(row) {
-        return Math.max(0, row.principal - (row.inBank + row.toMom));
+    function fmLoanTotals() {
+        const rows = fmData().rows;
+        const loans = fmLoanRows();
+        let principal = 0, inBank = 0, toMom = 0, remaining = 0;
+        loans.forEach(l => { const c = fmLoanCalc(l, rows); principal += l.principal; inBank += c.inBank; toMom += l.toMom; remaining += c.remaining; });
+        return { principal, inBank, toMom, remaining, count: loans.length };
     }
-
     function fmAddLoan() {
         const rows = fmLoanRows();
-        rows.push({ id: `loan_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, loan: '', principal: 0, inBank: 0, toMom: 0 });
-        fmSaveLoans(rows);
-        fmQueuePush();
-        fmRenderLoans();
+        rows.push({ id: fmUid('loan'), loan: '', principal: 0, inBank: 0, toMom: 0 });
+        fmSaveLoans(rows); fmQueuePush(); fmRenderLoans(); fmRenderStats();
     }
-
     function fmDeleteLoan(id) {
         fmSaveLoans(fmLoanRows().filter(row => row.id !== id));
-        fmQueuePush();
-        fmRenderLoans();
+        fmQueuePush(); fmRenderLoans(); fmRenderStats();
     }
-
     function fmSetLoan(id, field, input) {
         const rows = fmLoanRows().map(row => {
             if (row.id !== id) return row;
@@ -5461,52 +5671,239 @@
             else row[field] = String(input.value);
             return row;
         });
-        fmSaveLoans(rows);
-        fmQueuePush();
-        fmUpdateComputed(id);
+        fmSaveLoans(rows); fmQueuePush(); fmUpdateLoanComputed(id);
     }
-
-    // Update only the computed Remaining cell + totals (no full re-render)
-    // so the focused input keeps focus while typing.
-    function fmUpdateComputed(id) {
+    function fmUpdateLoanComputed(id) {
         const row = fmLoanRows().find(r => r.id === id);
         if (row) {
             const tr = document.querySelector(`#fm-loans-tbody tr[data-id="${id}"]`);
             if (tr) {
-                const remCell = tr.querySelector('.fm-remaining');
-                if (remCell) remCell.textContent = satMoney(fmRemaining(row));
+                const c = fmLoanCalc(row, fmData().rows);
+                const rem = tr.querySelector('.fm-remaining'); if (rem) rem.textContent = satMoney(c.remaining);
+                const inp = tr.querySelector('.fm-inbank');
+                if (inp && document.activeElement !== inp) inp.value = c.inBank > 0 ? c.inBank.toLocaleString('en-US') : '';
+                if (inp) { inp.readOnly = c.auto; inp.classList.toggle('fm-auto', c.auto); inp.title = c.auto ? 'Auto-summed from "Loan payment (...)" rows in the sheet' : ''; }
             }
         }
-        fmUpdateTotals();
+        fmUpdateLoanTotals(); fmRenderStats();
     }
-
-    function fmUpdateTotals() {
-        const rows = fmLoanRows();
-        const setTotal = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = satMoney(val); };
-        setTotal('fm-total-principal', rows.reduce((s, r) => s + r.principal, 0));
-        setTotal('fm-total-inbank', rows.reduce((s, r) => s + r.inBank, 0));
-        setTotal('fm-total-tomom', rows.reduce((s, r) => s + r.toMom, 0));
-        setTotal('fm-total-remaining', rows.reduce((s, r) => s + fmRemaining(r), 0));
+    function fmUpdateLoanTotals() {
+        const t = fmLoanTotals();
+        const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = satMoney(v); };
+        set('fm-total-principal', t.principal); set('fm-total-inbank', t.inBank);
+        set('fm-total-tomom', t.toMom); set('fm-total-remaining', t.remaining);
     }
-
     function fmRenderLoans() {
         const tbody = document.getElementById('fm-loans-tbody');
         if (!tbody) return;
         const rows = fmLoanRows();
+        const data = fmData().rows;
         const emptyEl = document.getElementById('fm-loans-empty');
         if (emptyEl) emptyEl.classList.toggle('hidden', rows.length > 0);
-        tbody.innerHTML = rows.map(row => `<tr data-id="${satEsc(row.id)}">
+        tbody.innerHTML = rows.map(row => {
+            const c = fmLoanCalc(row, data);
+            return `<tr data-id="${satEsc(row.id)}">
             <td><input class="cf-mini-input" type="text" placeholder="e.g. Nine's condo" value="${satEsc(row.loan)}" oninput="fmSetLoan('${row.id}','loan',this)"></td>
             <td class="num"><input class="cf-mini-input" type="text" inputmode="decimal" placeholder="0" value="${row.principal > 0 ? row.principal.toLocaleString('en-US') : ''}" oninput="cfFormatAmount(this); fmSetLoan('${row.id}','principal',this)"></td>
-            <td class="num"><input class="cf-mini-input" type="text" inputmode="decimal" placeholder="0" value="${row.inBank > 0 ? row.inBank.toLocaleString('en-US') : ''}" oninput="cfFormatAmount(this); fmSetLoan('${row.id}','inBank',this)"></td>
+            <td class="num"><input class="cf-mini-input fm-inbank ${c.auto ? 'fm-auto' : ''}" type="text" inputmode="decimal" placeholder="0" ${c.auto ? 'readonly title="Auto-summed from \'Loan payment (...)\' rows in the sheet"' : ''} value="${c.inBank > 0 ? c.inBank.toLocaleString('en-US') : ''}" oninput="cfFormatAmount(this); fmSetLoan('${row.id}','inBank',this)"></td>
             <td class="num"><input class="cf-mini-input" type="text" inputmode="decimal" placeholder="0" value="${row.toMom > 0 ? row.toMom.toLocaleString('en-US') : ''}" oninput="cfFormatAmount(this); fmSetLoan('${row.id}','toMom',this)"></td>
-            <td class="num"><span class="fm-remaining">${satMoney(fmRemaining(row))}</span></td>
+            <td class="num"><span class="fm-remaining">${satMoney(c.remaining)}</span></td>
             <td><button class="cf-mini-del" type="button" title="Remove loan" onclick="fmDeleteLoan('${row.id}')"><i class="fa-solid fa-xmark"></i></button></td>
-        </tr>`).join('');
-        fmUpdateTotals();
+        </tr>`;
+        }).join('');
+        fmUpdateLoanTotals();
+    }
+
+    // ── summary boxes ──
+    function fmStat(label, value, meta, cls = '') {
+        return `<div class="cf-stat"><div class="cf-stat-label">${label}</div><div class="cf-stat-value ${cls}">${value}</div><div class="cf-stat-meta">${meta}</div></div>`;
+    }
+    function fmInterestCalc() {
+        const d = fmData();
+        const y = String(fmIntYear);
+        const inYear = d.intLog.filter(l => !l.date || String(l.date).slice(0, 4) === y);
+        const received = inYear.filter(l => l.done).reduce((s, l) => s + satNumber(l.amount), 0);
+        const scheduled = inYear.filter(l => !l.done).reduce((s, l) => s + satNumber(l.amount), 0);
+        const est = d.intEst.filter(e => e.on).reduce((s, e) => s + fmEstOne(e), 0);
+        const projected = received + scheduled + est;
+        return { received, scheduled, est, projected, limit: d.limit, headroom: d.limit - projected };
+    }
+    function fmEstOne(e) { return satNumber(e.balance) * satNumber(e.rate) / 100 * satNumber(e.months) / 12; }
+
+    function fmRenderStats() {
+        const el = document.getElementById('fm-stats');
+        if (!el) return;
+        const d = fmData();
+        const rows = fmValidRows(d.rows);
+        const loan = fmLoanTotals();
+        const nine = fmSumifs(rows, 'Nine'), nw = fmSumifs(rows, 'New'), total = nine + nw;
+        const ic = fmInterestCalc();
+        const iCls = ic.projected > ic.limit ? 'cf-negative' : (ic.projected >= ic.limit * 0.9 ? 'cf-warning' : 'cf-positive');
+        const cnt = h => rows.filter(r => String(r.account).trim() === h).length;
+        el.innerHTML =
+            fmStat('Loan remaining', fmMoney(loan.remaining), `${loan.count} loan${loan.count === 1 ? '' : 's'} · principal ${fmMoney(loan.principal)} · in account ${fmMoney(loan.inBank)} · to Mom ${fmMoney(loan.toMom)}`, loan.remaining > 0 ? 'cf-warning' : 'cf-positive') +
+            fmStat("In Nine's accounts", fmMoney(nine), `${cnt('Nine')} rows`) +
+            fmStat("In New's accounts", fmMoney(nw), `${cnt('New')} rows`) +
+            fmStat('Total held', fmMoney(total), `Mom ${fmMoney(fmSumifs(rows, 'Total', 'Mom'))} · Dad ${fmMoney(fmSumifs(rows, 'Total', 'Dad'))}`) +
+            fmStat(`Interest ${fmIntYear}`, fmMoney(ic.received), `projected ${fmMoney(ic.projected)} / limit ${fmMoney(ic.limit)}`, iCls);
+    }
+
+    function fmRenderMatrix() {
+        const head = document.getElementById('fm-matrix-head'), body = document.getElementById('fm-matrix-body'), foot = document.getElementById('fm-matrix-foot');
+        if (!head || !body || !foot) return;
+        const rows = fmValidRows(fmData().rows);
+        const owners = [];
+        FM_OWNERS.forEach(o => { if (rows.some(r => fmOwner(r) === o)) owners.push(o); });
+        rows.forEach(r => { const o = fmOwner(r); if (!owners.includes(o)) owners.push(o); });
+        const loanPay = rows.filter(fmIsLoanPay).reduce((s, r) => s + satNumber(r.amount), 0);
+        head.innerHTML = `<tr><th>Money of</th><th class="num">In Nine's accounts</th><th class="num">In New's accounts</th><th class="num">Total</th></tr>`;
+        body.innerHTML = owners.map(o => {
+            const n = fmSumifs(rows, 'Nine', o), w = fmSumifs(rows, 'New', o);
+            const tag = (o === 'Nine' && loanPay) ? `<span class="fm-tag">incl. loan repaid ${fmMoney(loanPay)}</span>` : '';
+            return `<tr><td class="lbl">${satEsc(o)}${tag}</td><td class="num">${fmMoney(n)}</td><td class="num">${fmMoney(w)}</td><td class="num"><b>${fmMoney(n + w)}</b></td></tr>`;
+        }).join('');
+        const tn = fmSumifs(rows, 'Nine'), tw = fmSumifs(rows, 'New');
+        foot.innerHTML = `<tr><td class="lbl">Total</td><td class="num">${fmMoney(tn)}</td><td class="num">${fmMoney(tw)}</td><td class="num">${fmMoney(tn + tw)}</td></tr>`;
+    }
+
+    // ── main table ──
+    function fmSetView(v) { fmView = v; fmRenderTable(); }
+    function fmRenderTable() {
+        const body = document.getElementById('fm-table-body'), foot = document.getElementById('fm-table-foot');
+        if (!body || !foot) return;
+        document.querySelectorAll('#fm-view-seg button').forEach(b => b.classList.toggle('active', b.dataset.v === fmView));
+        const all = fmValidRows(fmData().rows);
+        const rows = all.filter(r => fmView === 'Total' || String(r.account).trim() === fmView);
+        const emptyEl = document.getElementById('fm-table-empty');
+        if (emptyEl) emptyEl.classList.toggle('hidden', rows.length > 0);
+        body.innerHTML = rows.map(r => {
+            const owner = fmOwner(r), from = String(r.from || '').trim();
+            const tag = owner !== from ? `<span class="fm-tag" title="Reassigned: loan repayment into ${satEsc(owner)}'s account">${satEsc(from || '—')} → ${satEsc(owner)}</span>` : '';
+            const amt = satNumber(r.amount), intr = satNumber(r.interest);
+            const hc = String(r.account).trim().toLowerCase() === 'new' ? 'new' : 'nine';
+            return `<tr>
+                <td class="fm-holder ${hc}">${satEsc(r.account)}</td><td>${satEsc(r.bank)}</td><td>${satEsc(r.accNo)}</td>
+                <td>${satEsc(owner)}${tag}</td><td class="desc">${satEsc(r.desc)}</td><td>${satEsc(r.term)}</td>
+                <td class="num ${amt < 0 ? 'fm-neg' : ''}">${fmMoney(amt, 2)}</td>
+                <td class="num">${satNumber(r.rate) > 0 ? satNumber(r.rate).toFixed(2) + '%' : '—'}</td>
+                <td class="num">${intr ? fmMoney(intr, 2) : '—'}</td></tr>`;
+        }).join('');
+        const ta = rows.reduce((s, r) => s + satNumber(r.amount), 0), ti = rows.reduce((s, r) => s + satNumber(r.interest), 0);
+        foot.innerHTML = `<tr><td colspan="6">${fmView === 'Total' ? 'Total (Nine + New)' : fmView + ' total'} · ${rows.length} rows</td><td class="num">${fmMoney(ta, 2)}</td><td></td><td class="num">${fmMoney(ti, 2)}</td></tr>`;
+        const dl = document.getElementById('fm-bank-list');
+        if (dl) dl.innerHTML = [...new Set(all.map(r => String(r.bank || '').trim()).filter(Boolean))].map(b => `<option value="${satEsc(b)}">`).join('');
+    }
+
+    // ── transaction movement (A41:H, data from row 42) ──
+    function fmAddMove() {
+        fmMutate(d => d.moves.push({ id: fmUid('mv'), date: new Date().toISOString().slice(0, 10), owner: 'Mom', fromHolder: 'Nine', fromBank: '', toHolder: 'New', toBank: '', amount: 0, note: '' }));
+        fmRenderMoves();
+    }
+    function fmDeleteMove(id) { fmMutate(d => { d.moves = d.moves.filter(m => m.id !== id); }); fmRenderMoves(); }
+    function fmSetMove(id, field, el) {
+        fmMutate(d => { const m = d.moves.find(x => x.id === id); if (m) m[field] = field === 'amount' ? satNumber(el.value) : String(el.value); });
+        const t = document.getElementById('fm-moves-total');
+        if (t) t.textContent = fmMoney(fmData().moves.reduce((s, m) => s + satNumber(m.amount), 0));
+    }
+    function fmSel(opts, val, handler) {
+        const list = opts.includes(val) || !val ? opts : opts.concat(val);
+        return `<select class="fm-mini-sel" onchange="${handler}">${list.map(o => `<option value="${satEsc(o)}" ${o === val ? 'selected' : ''}>${satEsc(o)}</option>`).join('')}</select>`;
+    }
+    function fmRenderMoves() {
+        const tbody = document.getElementById('fm-moves-tbody');
+        if (!tbody) return;
+        const moves = fmData().moves;
+        const emptyEl = document.getElementById('fm-moves-empty');
+        if (emptyEl) emptyEl.classList.toggle('hidden', moves.length > 0);
+        tbody.innerHTML = moves.map(m => `<tr>
+            <td><input class="cf-mini-input" type="date" value="${satEsc(m.date)}" oninput="fmSetMove('${m.id}','date',this)"></td>
+            <td>${fmSel(FM_OWNERS, m.owner, `fmSetMove('${m.id}','owner',this)`)}</td>
+            <td>${fmSel(FM_HOLDERS, m.fromHolder, `fmSetMove('${m.id}','fromHolder',this)`)}</td>
+            <td><input class="cf-mini-input" list="fm-bank-list" type="text" placeholder="Bank" value="${satEsc(m.fromBank)}" oninput="fmSetMove('${m.id}','fromBank',this)"></td>
+            <td>${fmSel(FM_HOLDERS, m.toHolder, `fmSetMove('${m.id}','toHolder',this)`)}</td>
+            <td><input class="cf-mini-input" list="fm-bank-list" type="text" placeholder="Bank" value="${satEsc(m.toBank)}" oninput="fmSetMove('${m.id}','toBank',this)"></td>
+            <td class="num"><input class="cf-mini-input" type="text" inputmode="decimal" placeholder="0" value="${satNumber(m.amount) ? satNumber(m.amount).toLocaleString('en-US') : ''}" oninput="cfFormatAmount(this); fmSetMove('${m.id}','amount',this)"></td>
+            <td><input class="cf-mini-input" type="text" placeholder="Note" value="${satEsc(m.note)}" oninput="fmSetMove('${m.id}','note',this)"></td>
+            <td><button class="cf-mini-del" type="button" title="Remove" onclick="fmDeleteMove('${m.id}')"><i class="fa-solid fa-xmark"></i></button></td></tr>`).join('');
+        const t = document.getElementById('fm-moves-total');
+        if (t) t.textContent = fmMoney(moves.reduce((s, m) => s + satNumber(m.amount), 0));
+    }
+
+    // ── interest tracking ──
+    function fmSetIntYear(v) { const y = parseInt(v, 10); if (y > 2000 && y < 2100) { fmIntYear = y; fmRenderInterest(); fmRenderStats(); } }
+    function fmSetLimit(el) { fmMutate(d => { d.limit = satNumber(el.value) > 0 ? satNumber(el.value) : 20000; }); fmUpdateInterestStats(); fmRenderStats(); }
+    function fmAddEst() { fmMutate(d => d.intEst.push({ id: fmUid('est'), bank: '', balance: 0, rate: 0, months: 12, on: true })); fmRenderInterest(); }
+    function fmDelEst(id) { fmMutate(d => { d.intEst = d.intEst.filter(e => e.id !== id); }); fmRenderInterest(); fmRenderStats(); }
+    function fmSetEst(id, field, el) {
+        fmMutate(d => { const e = d.intEst.find(x => x.id === id); if (!e) return;
+            if (field === 'bank') e.bank = String(el.value);
+            else if (field === 'on') e.on = !!el.checked;
+            else e[field] = satNumber(el.value); });
+        fmUpdateInterestStats(); fmRenderStats();
+    }
+    function fmAddLog() { fmMutate(d => d.intLog.push({ id: fmUid('lg'), done: false, date: `${fmIntYear}-12-31`, bank: '', amount: 0, note: '' })); fmRenderInterest(); fmRenderStats(); }
+    function fmDelLog(id) { fmMutate(d => { d.intLog = d.intLog.filter(l => l.id !== id); }); fmRenderInterest(); fmRenderStats(); }
+    function fmSetLog(id, field, el) {
+        fmMutate(d => { const l = d.intLog.find(x => x.id === id); if (!l) return;
+            if (field === 'done') l.done = !!el.checked;
+            else if (field === 'amount') l.amount = satNumber(el.value);
+            else l[field] = String(el.value); });
+        fmUpdateInterestStats(); fmRenderStats();
+    }
+    function fmUpdateInterestStats() {
+        const d = fmData(), ic = fmInterestCalc();
+        const set = (id, txt) => { const e = document.getElementById(id); if (e) e.textContent = txt; };
+        d.intEst.forEach(e => set('fm-est-' + e.id, fmMoney(fmEstOne(e))));
+        set('fm-est-total', fmMoney(d.intEst.filter(e => e.on).reduce((s, e) => s + fmEstOne(e), 0)));
+        set('fm-log-total', fmMoney(ic.received));
+        const cls = ic.projected > ic.limit ? 'cf-negative' : (ic.projected >= ic.limit * 0.9 ? 'cf-warning' : 'cf-positive');
+        const stats = document.getElementById('fm-int-stats');
+        if (stats) stats.innerHTML =
+            fmStat('Received', fmMoney(ic.received), `ticked entries in ${fmIntYear}`, 'cf-positive') +
+            fmStat('Scheduled', fmMoney(ic.scheduled), 'unticked entries still to come') +
+            fmStat('Estimated', fmMoney(ic.est), 'accounts switched on') +
+            fmStat('Projected total', fmMoney(ic.projected), `limit ${fmMoney(ic.limit)}`, cls) +
+            fmStat(ic.headroom >= 0 ? 'Headroom' : 'Over limit by', fmMoney(Math.abs(ic.headroom)), `${ic.limit ? Math.round(ic.projected / ic.limit * 100) : 0}% of limit used`, ic.headroom >= 0 ? cls : 'cf-negative');
+        const bar = document.getElementById('fm-int-bar');
+        if (bar) {
+            bar.classList.toggle('over', ic.projected > ic.limit);
+            const pct = v => Math.max(0, Math.min(100, ic.limit ? v / ic.limit * 100 : 0));
+            bar.querySelector('.proj').style.width = pct(ic.projected) + '%';
+            bar.querySelector('.recv').style.width = pct(ic.received) + '%';
+        }
+        set('fm-int-msg', ic.projected > ic.limit ? `Projected interest exceeds the limit by ${fmMoney(ic.projected - ic.limit)} — consider moving funds to lower-rate accounts or deferring.`
+            : (ic.projected >= ic.limit * 0.9 ? `Close to the limit — only ${fmMoney(ic.headroom)} of room left.` : `Within limit — ${fmMoney(ic.headroom)} of room left.`));
+    }
+    function fmRenderInterest() {
+        const d = fmData();
+        const yi = document.getElementById('fm-int-year'); if (yi && document.activeElement !== yi) yi.value = fmIntYear;
+        const li = document.getElementById('fm-int-limit'); if (li && document.activeElement !== li) li.value = d.limit.toLocaleString('en-US');
+        const eb = document.getElementById('fm-est-tbody');
+        if (eb) eb.innerHTML = d.intEst.map(e => `<tr>
+            <td><input class="cf-mini-input" list="fm-bank-list" type="text" placeholder="Bank" value="${satEsc(e.bank)}" oninput="fmSetEst('${e.id}','bank',this)"></td>
+            <td class="num"><input class="cf-mini-input" type="text" inputmode="decimal" value="${satNumber(e.balance) ? satNumber(e.balance).toLocaleString('en-US') : ''}" placeholder="0" oninput="cfFormatAmount(this); fmSetEst('${e.id}','balance',this)"></td>
+            <td class="num"><input class="cf-mini-input" type="text" inputmode="decimal" value="${satNumber(e.rate) || ''}" placeholder="0" oninput="fmSetEst('${e.id}','rate',this)"></td>
+            <td class="num"><input class="cf-mini-input" type="text" inputmode="decimal" value="${e.months ?? 12}" oninput="fmSetEst('${e.id}','months',this)"></td>
+            <td><input type="checkbox" ${e.on ? 'checked' : ''} onchange="fmSetEst('${e.id}','on',this)" style="accent-color:#14B8A6"></td>
+            <td class="num" id="fm-est-${e.id}">${fmMoney(fmEstOne(e))}</td>
+            <td><button class="cf-mini-del" type="button" onclick="fmDelEst('${e.id}')"><i class="fa-solid fa-xmark"></i></button></td></tr>`).join('');
+        const lb = document.getElementById('fm-log-tbody');
+        if (lb) lb.innerHTML = d.intLog.map(l => `<tr>
+            <td><input type="checkbox" ${l.done ? 'checked' : ''} onchange="fmSetLog('${l.id}','done',this)" style="accent-color:#14B8A6"></td>
+            <td><input class="cf-mini-input" type="date" value="${satEsc(l.date)}" oninput="fmSetLog('${l.id}','date',this)"></td>
+            <td><input class="cf-mini-input" list="fm-bank-list" type="text" placeholder="Bank" value="${satEsc(l.bank)}" oninput="fmSetLog('${l.id}','bank',this)"></td>
+            <td class="num"><input class="cf-mini-input" type="text" inputmode="decimal" value="${satNumber(l.amount) ? satNumber(l.amount).toLocaleString('en-US') : ''}" placeholder="0" oninput="cfFormatAmount(this); fmSetLog('${l.id}','amount',this)"></td>
+            <td><input class="cf-mini-input" type="text" placeholder="Note" value="${satEsc(l.note)}" oninput="fmSetLog('${l.id}','note',this)"></td>
+            <td><button class="cf-mini-del" type="button" onclick="fmDelLog('${l.id}')"><i class="fa-solid fa-xmark"></i></button></td></tr>`).join('');
+        fmUpdateInterestStats();
     }
 
     function fmRenderAll() {
+        fmRenderStats();
+        fmRenderMatrix();
+        fmRenderTable();
+        fmRenderMoves();
+        fmRenderInterest();
         fmRenderLoans();
     }
 
@@ -5516,19 +5913,26 @@
         if (fmPushTimer) clearTimeout(fmPushTimer);
         fmPushTimer = setTimeout(() => { fmPushTimer = null; fmPushToSheets(true); }, 1500);
     }
-
-    function fmPushRows() {
-        return fmLoanRows().map(row => ({
-            loan: row.loan,
-            principal: row.principal,
-            inBank: row.inBank,
-            toMom: row.toMom
-        }));
+    function fmSetStatus(msg) { const el = document.getElementById('fm-sync-status'); if (el) el.textContent = msg || ''; }
+    async function fmRefresh() {
+        fmSetStatus('Syncing…');
+        const ok = await fmPullFromSheets(false);
+        fmSetStatus(ok ? 'Synced ' + new Date().toLocaleTimeString() : 'Sync failed');
     }
 
-    async function fmPullFromSheets(silent=false) {
+    function fmPushRows() {
+        const rows = fmData().rows;
+        return fmLoanRows().map(row => {
+            const c = fmLoanCalc(row, rows);
+            return { loan: row.loan, principal: row.principal, inBank: c.inBank, toMom: row.toMom };
+        });
+    }
+
+    async function fmPullFromSheets(silent = false) {
+        let ok = false;
         try {
             const data = await fetchGsAction('family_read');
+            if (fmPushTimer) { fmRenderAll(); return true; } // unsent local edits win; they push shortly
             if (data && Array.isArray(data.loans)) {
                 const rows = data.loans.map((row, i) => ({
                     id: String(row.id || `loan_${i + 1}`),
@@ -5539,26 +5943,43 @@
                 })).filter(row => row.loan || row.principal > 0 || row.inBank > 0 || row.toMom > 0);
                 fmSaveLoans(rows);
             }
+            const d = fmData();
+            if (data && Array.isArray(data.rows)) d.rows = data.rows;
+            if (data && Array.isArray(data.moves)) d.moves = data.moves.map((m, i) => Object.assign({ id: `mv_${i + 1}` }, m, { amount: satNumber(m.amount) }));
+            if (data && Array.isArray(data.intEst)) d.intEst = data.intEst.map((e, i) => Object.assign({ id: `est_${i + 1}` }, e, { balance: satNumber(e.balance), rate: satNumber(e.rate), months: e.months === '' || e.months == null ? 12 : satNumber(e.months), on: !!e.on }));
+            if (data && Array.isArray(data.intLog)) d.intLog = data.intLog.map((l, i) => Object.assign({ id: `lg_${i + 1}` }, l, { amount: satNumber(l.amount), done: !!l.done }));
+            if (data && satNumber(data.limit) > 0) d.limit = satNumber(data.limit);
+            fmSaveData(d);
+            fmPulled = true; // only now is it safe to push (never overwrite the sheet with an empty cache)
+            ok = true;
         } catch (error) {
-            if (!silent) console.warn('Family loans pull error:', error.message);
+            if (!silent) console.warn('Family pull error:', error.message);
         }
-        fmRenderLoans();
-        return true;
+        fmRenderAll();
+        return ok;
     }
 
-    async function fmPushToSheets(silent=false) {
+    async function fmPushToSheets(silent = false) {
         const url = getGsUrl();
-        if (!url) return false;
+        if (!url || !fmPulled) return false;
         try {
-            await postGsWrite({ action: 'family_write', loans: fmPushRows() });
+            const d = fmData();
+            await postGsWrite({
+                action: 'family_write',
+                loans: fmPushRows(),
+                moves: d.moves.map(m => ({ date: m.date, owner: m.owner, fromHolder: m.fromHolder, fromBank: m.fromBank, toHolder: m.toHolder, toBank: m.toBank, amount: satNumber(m.amount), note: m.note })),
+                intEst: d.intEst.map(e => ({ bank: e.bank, balance: satNumber(e.balance), rate: satNumber(e.rate), months: satNumber(e.months), on: !!e.on, est: Math.round(fmEstOne(e) * 100) / 100 })),
+                intLog: d.intLog.map(l => ({ done: !!l.done, date: l.date, bank: l.bank, amount: satNumber(l.amount), note: l.note })),
+                limit: d.limit
+            });
             return true;
         } catch (error) {
-            if (!silent) console.warn('Family loans push error:', error.message);
+            if (!silent) console.warn('Family push error:', error.message);
             return false;
         }
     }
 
-    // ── Sheets sync (Cashflow Planner v2) ────────────────────────────
+    // ── Sheets sync (Cashflow Planner v2)
     // All planner sections live in ONE Google Sheet tab named
     // "Investment data" (the user's own layout): row 1 section titles,
     // row 2 headers, row 3+ data; regions Monthly (A-B label/value — B2
