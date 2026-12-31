@@ -1423,7 +1423,7 @@
         .fm-seg button { border:0; background:transparent; color:#94A3B8; font-size:11px; font-weight:700; padding:6px 14px; border-radius:6px; cursor:pointer; }
         .fm-seg button:hover { color:#F8FAFC; }
         .fm-seg button.active { background:#14B8A6; color:#062B27; }
-        .fm-table { width:100%; border-collapse:collapse; font-size:13px; min-width:900px; }
+        .fm-table { width:100%; border-collapse:collapse; font-size:11px; min-width:900px; }
         .fm-table th { padding:8px; color:#64748B; font-size:9px; font-weight:800; text-transform:uppercase; letter-spacing:.07em; text-align:left; border-bottom:1px solid #334155; white-space:nowrap; }
         .fm-table td { padding:7px 8px; color:#CBD5E1; border-bottom:1px dashed rgba(71,85,105,.35); white-space:nowrap; }
         .fm-table td.desc { white-space:normal; color:#94A3B8; min-width:140px; }
@@ -6291,7 +6291,7 @@
         if (eb) {
             const auto = fmAutoEstRows();
             const autoHtml = auto.map((e, i) => `<tr class="fm-est-auto">
-            <td>${satEsc(e.bank)} <span class="fm-tag" title="Balance linked from Deposits held for family">from deposits</span></td>
+            <td>${satEsc(e.bank)}</td>
             <td class="num">${e.balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
             <td class="num">${e.rate > 0 ? e.rate : '—'}</td>
             <td class="num">12</td>
