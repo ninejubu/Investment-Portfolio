@@ -7070,7 +7070,22 @@
             hbSel.innerHTML = upperPeriods.map(p => `<option value="${p}">${p}</option>`).join('');
             hbBtns.className = 'hb-btn-grid ' + (upperPeriods.length > 4 ? 'hb-btn-grid-4x3' : 'hb-btn-grid-2x2');
             hbBtns.innerHTML = upperPeriods.map(p => `<button type="button" class="hb-btn hb-btn-period" data-value="${p}" onclick="hbSelectOption('hb-quarter','${p}',this,event)">${p}</button>`).join('');
-            if (upperPeriods.includes(prev)) hbSel.value = prev;
+            if (upperPeriods.includes(prev)) {
+                hbSel.value = prev;
+            } else {
+                // No previous selection in this cadence — default to the latest
+                // period: the last quarter for the frozen 2026 archive, the
+                // latest closed month for the live year.
+                let def;
+                if (state.activeYear === 2026) {
+                    def = upperPeriods[upperPeriods.length - 1];
+                } else {
+                    const latest = getLatestClosedPeriod();
+                    def = (latest !== 'Beg' && upperPeriods.includes(latest)) ? latest : upperPeriods[0];
+                }
+                hbSel.value = def;
+            }
+            hbSyncButtonGroup('hb-quarter-buttons', hbSel.value);
         }
     }
 
@@ -7091,8 +7106,7 @@
         }
         const note = document.getElementById('year-toggle-note');
         if (note) {
-            if (state.activeYear === 2026 && ready) { note.textContent = '2026 · read-only'; note.classList.remove('hidden'); }
-            else if (!ready) { note.textContent = '2026 unavailable'; note.classList.remove('hidden'); }
+            if (!ready) { note.textContent = '2026 unavailable'; note.classList.remove('hidden'); }
             else { note.classList.add('hidden'); }
         }
     }
@@ -7232,6 +7246,21 @@
             tbody.innerHTML += `<tr class="border-b border-slate-800 hover:bg-slate-800/40 transition-colors cursor-pointer" onclick="togglePeriod('${p}')"><td class="py-4 text-center"><i class="fa-solid ${isExpanded ? 'fa-chevron-down' : 'fa-chevron-right'} text-[10px] text-slate-500"></i></td><td class="py-4 font-bold text-slate-300">Total ${periodLabel(p)}</td><td class="py-4 font-medium text-slate-400">${fmtQ(d.start)}</td><td class="py-4 text-blue-400 font-medium">${d.flow >= 0 ? '+' : ''}${fmtQ(d.flow)}</td><td class="py-4 font-bold text-white">${d.end !== null ? fmtQ(d.end) : '-'}</td><td class="py-4 font-bold ${d.profit >= 0 ? 'text-green-400' : 'text-red-400'}">${d.profit !== null ? fmtQ(d.profit) : '-'}</td><td class="py-4 text-right font-bold ${d.growth >= 0 ? 'text-green-400' : 'text-red-400'}">${d.growth !== null ? d.growth.toFixed(2)+'%' : '-'}</td></tr>`;
             if (isExpanded) { ['stocks', 'bonds', 'crypto', 'gold'].forEach(asset => { const ad = state.computed[asset][p]; const assetColors = { stocks: 'text-stock', bonds: 'text-bond', crypto: 'text-crypto', gold: 'text-gold' }; tbody.innerHTML += `<tr class="asset-row border-b border-slate-800/30"><td></td><td class="py-2 pl-4 text-[10px] font-bold ${assetColors[asset]} uppercase">${asset}</td><td class="py-2 text-[10px] text-slate-500">${fmtQ(ad.start)}</td><td class="py-2 text-[10px] text-slate-400">${ad.flow >= 0 ? '+' : ''}${fmtQ(ad.flow)}</td><td class="py-2 text-[10px] text-slate-300 font-medium">${ad.end !== null ? fmtQ(ad.end) : '-'}</td><td class="py-2 text-[10px] ${ad.profit >= 0 ? 'text-green-600' : 'text-red-600'}">${ad.profit !== null ? fmtQ(ad.profit) : '-'}</td><td class="py-2 text-right text-[10px] ${ad.growth >= 0 ? 'text-green-600' : 'text-red-600'}">${ad.growth !== null ? ad.growth.toFixed(1)+'%' : '-'}</td></tr>`; }); }
         });
+        // Grand Total row: the full year for the frozen 2026 archive, YTD for
+        // the live year (only closed periods have data, so it sums to date).
+        {
+            const periods = activePeriods();
+            const hasAnyData = periods.some(p => state.computed.portfolio[p]?.hasData);
+            if (hasAnyData) {
+                const gtStart = Object.values(pState().begBalances).reduce((a,b)=>a+b,0);
+                const gtFlow = periods.reduce((s,p) => s + (state.computed.portfolio[p]?.flow || 0), 0);
+                const gtEnd = state.computed.portfolio.currentBal;
+                const gtProfit = gtEnd - gtStart - gtFlow;
+                const gtGrowth = state.computed.portfolio.ytdGrowth;
+                const gtLabel = state.activeYear === 2026 ? 'Grand Total (Full Year)' : 'Grand Total (YTD)';
+                tbody.innerHTML += `<tr class="border-t-2 border-slate-600 bg-slate-800/40"><td></td><td class="py-3 font-bold text-white">${gtLabel}</td><td class="py-3 font-medium text-slate-400">${fmtQ(gtStart)}</td><td class="py-3 text-blue-400 font-medium">${gtFlow >= 0 ? '+' : ''}${fmtQ(gtFlow)}</td><td class="py-3 font-bold text-white">${fmtQ(gtEnd)}</td><td class="py-3 font-bold ${gtProfit >= 0 ? 'text-green-400' : 'text-red-400'}">${fmtQ(gtProfit)}</td><td class="py-3 text-right font-bold ${gtGrowth >= 0 ? 'text-green-400' : 'text-red-400'}">${gtGrowth.toFixed(2)}%</td></tr>`;
+            }
+        }
     }
 
     function projectWithTiers(startBal, tiers, goalYear, annualReturn) {
@@ -7401,9 +7430,10 @@
         document.getElementById('goal-year-input').value = pState().goal.year;
         if(document.getElementById('goal-return-input')) document.getElementById('goal-return-input').value = pState().goal.return;
         renderCoreDisplay();
-        // The Financial Goal always stays on the current year — skip it in the
-        // read-only 2026 view so it keeps showing the 2027 projection.
-        if (state.activeYear !== 2026) updateGoalCalculation();
+        // The Financial Goal always stays on the current (2027) year. This runs
+        // before the 2026 archive view is applied, so it projects from the live
+        // 2027 balance even when the user is viewing the read-only 2026 archive.
+        updateGoalCalculation();
     }
 
     function updateTx(id, field, value) { if (state.activeYear === 2026) return; const tx = pState().flows.find(f => f.id === id); if (!tx) return; if (field === 'date') tx.date = value; else if (field === 'asset') tx.asset = value; else if (field === 'amount') { const raw = getRawValue(value); tx.amount = Math.abs(raw); tx.type = raw < 0 ? 'withdraw' : 'deposit'; } else if (field === 'type') tx.type = value; else if (field === 'currency') tx.currency = value; updateDashboard(); }
